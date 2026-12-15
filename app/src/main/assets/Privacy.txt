@@ -1,0 +1,5 @@
+Letterly processes searches on your device. The app stores saved words, searches and up to 50 recent queries locally. It uses no advertising, analytics, account or dictionary service. You can remove saved items, clear history in Saved or erase app storage in Android settings.
+
+Export writes a word list to the destination you select. A cloud document provider may upload that file under its own terms.
+
+Only the optional Google Play edition communicates with Play for purchases and restoration. Google handles checkout. The app caches whether the lifetime upgrade is active on this device.

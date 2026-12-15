@@ -1,0 +1,91 @@
+package com.example.letterly
+
+
+import android.content.Context
+import android.os.Build
+import android.text.InputFilter
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import androidx.core.view.setPadding
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+
+fun Context.dp(n: Int) = (resources.displayMetrics.density * n).toInt()
+
+fun Context.column(padding: Int = 0) = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    setPadding(dp(padding))
+}
+
+fun LinearLayout.label(value: String, size: Int = 16, color: Int = R.color.ink,
+                       bold: Boolean = false): TextView = TextView(context).also {
+    it.text = value
+    it.textSize = size.toFloat()
+    it.setTextColor(if (color == R.color.accent) context.accent else context.getColor(color))
+    it.setPadding(0, context.dp(5), 0, context.dp(5))
+    it.letterFont(bold)
+    addView(it)
+}
+
+fun LinearLayout.row(): LinearLayout = LinearLayout(context).also {
+    it.gravity = Gravity.CENTER_VERTICAL
+    addView(it, LinearLayout.LayoutParams(-1, -2))
+}
+
+fun LinearLayout.action(value: String, primary: Boolean = false, click: () -> Unit): MaterialButton {
+    val button = if (primary) MaterialButton(context)
+        else MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+    button.letterFont()
+    button.tag = value
+    button.text = value
+    button.isAllCaps = false
+    button.minHeight = context.dp(52)
+    button.cornerRadius = context.dp(15)
+    button.setPadding(context.dp(10), context.dp(8), context.dp(10), context.dp(8))
+    button.setOnClickListener { click() }
+    val params = if (orientation == LinearLayout.HORIZONTAL) LinearLayout.LayoutParams(0,-2,1f)
+        else LinearLayout.LayoutParams(-1,-2)
+    params.setMargins(context.dp(2),context.dp(2),context.dp(2),context.dp(2))
+    addView(button, params)
+    return button
+}
+
+fun LinearLayout.field(title: String, initial: String, numeric: Boolean = false): TextInputEditText {
+    val box = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedStyle)
+    box.hint = title
+    val input = TextInputEditText(box.context).apply {
+        isSingleLine = true
+        inputType = if (numeric) InputType.TYPE_CLASS_NUMBER
+            else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        filters = arrayOf(InputFilter.LengthFilter(if (numeric) 2 else 960))
+        tag = title
+        letterFont()
+        setText(initial)
+        if (Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+    }
+    box.addView(input, LinearLayout.LayoutParams(-1,-2))
+    val params = if (orientation == LinearLayout.HORIZONTAL) LinearLayout.LayoutParams(0,-2,1f)
+        else LinearLayout.LayoutParams(-1,-2)
+    params.setMargins(context.dp(3),context.dp(7),context.dp(3),context.dp(4))
+    addView(box, params)
+    return input
+}
+
+fun LinearLayout.choice(values: List<String>, selected: Int) = Spinner(context).also {
+    it.adapter = ArrayAdapter(context,android.R.layout.simple_spinner_dropdown_item,values)
+    it.minimumHeight = context.dp(48)
+    it.setSelection(selected)
+    addView(it, LinearLayout.LayoutParams(-1,-2))
+}
+
+fun LinearLayout.check(title: String, checked: Boolean) = CheckBox(context).also {
+    it.letterFont()
+    it.tag = title
+    it.text = title
+    it.isChecked = checked
+    it.minHeight = context.dp(48)
+    addView(it)
+}

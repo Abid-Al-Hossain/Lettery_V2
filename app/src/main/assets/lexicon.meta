@@ -1,0 +1,16 @@
+{
+  "words": 779630,
+  "cards": 777223,
+  "tiers": {
+    "0": 82154,
+    "1": 50890,
+    "2": 646586
+  },
+  "chunks": 8,
+  "bytes": 244563968,
+  "sha256": "a7fb5bc469649d87d17e5fe8f1910680b297def16686055469402c3d0c666009",
+  "source": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz",
+  "sourceHash": "5ff2c072f8099f2d2ce484bd6957bf179f046d2ad37bc36555edf8bb84cb5291",
+  "esdb": "fb126c0b3666c73ee6e2e76a0302c3725cca0ac7",
+  "cmudict": "74790861f652b15e4ac49015a90074ad62a27690"
+}

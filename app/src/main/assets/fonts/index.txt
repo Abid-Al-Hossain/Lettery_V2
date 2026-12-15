@@ -1,0 +1,76 @@
+ABeeZee|abeezee
+Abel|abel
+Abril Fatface|abrilfatface
+Acme|acme
+Actor|actor
+Adamina|adamina
+Alegreya Sans|alegreyasans
+Alex Brush|alexbrush
+Alice|alice
+Alike|alike
+Allerta|allerta
+Allura|allura
+Amaranth|amaranth
+Amatic SC|amaticsc
+Antic|antic
+Arapey|arapey
+Architects Daughter|architectsdaughter
+Armata|armata
+Arvo|arvo
+Asap Condensed|asapcondensed
+Atkinson Hyperlegible|atkinsonhyperlegible
+Averia Serif Libre|averiaseriflibre
+Bangers|bangers
+Barlow|barlow
+Barlow Condensed|barlowcondensed
+Be Vietnam Pro|bevietnampro
+Belleza|belleza
+Bree Serif|breeserif
+Cabin Sketch|cabinsketch
+Cantarell|cantarell
+Caveat Brush|caveatbrush
+Cinzel Decorative|cinzeldecorative
+Concert One|concertone
+Cookie|cookie
+Courgette|courgette
+Crete Round|creteround
+Crimson Text|crimsontext
+Delius|delius
+Didact Gothic|didactgothic
+DM Mono|dmmono
+DM Serif Display|dmserifdisplay
+DM Serif Text|dmseriftext
+Electrolize|electrolize
+Enriqueta|enriqueta
+Fauna One|faunaone
+Fira Mono|firamono
+Forum|forum
+GFS Didot|gfsdidot
+Gochi Hand|gochihand
+Gruppo|gruppo
+Gudea|gudea
+Handlee|handlee
+Hind|hind
+IBM Plex Mono|ibmplexmono
+IBM Plex Serif|ibmplexserif
+Indie Flower|indieflower
+Kaushan Script|kaushanscript
+Lilita One|lilitaone
+Mali|mali
+Marcellus|marcellus
+Neuton|neuton
+News Cycle|newscycle
+Noticia Text|noticiatext
+Patrick Hand|patrickhand
+Play|play
+Poppins|poppins
+Prata|prata
+Prompt|prompt
+Quattrocento|quattrocento
+Righteous|righteous
+Sacramento|sacramento
+Slabo 27px|slabo27px
+Space Mono|spacemono
+Spectral|spectral
+Varela Round|varelaround
+Zilla Slab|zillaslab

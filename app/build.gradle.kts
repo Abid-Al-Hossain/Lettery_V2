@@ -1,82 +1,57 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
 }
+
+val play = providers.gradleProperty("letterlyPlay").orNull == "true"
 
 android {
     namespace = "com.example.letterly"
-    compileSdk = 35
-
+    compileSdk {
+        version = release(36) { minorApiLevel = 1 }
+    }
     defaultConfig {
-        applicationId = "com.example.letterly"
-        minSdk = 21
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
-
+        applicationId = "com.abidalhossain.letterly"
+        minSdk = 23
+        targetSdk = 36
+        versionCode = 3
+        versionName = "3.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
+    sourceSets.getByName("main").java.srcDir(if (play) "src/play/java" else "src/offline/java")
     buildTypes {
         release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
-    buildFeatures {
-        compose = true
-    }
-    packaging {
-        jniLibs {
-            // This property aligns native libraries to 16 KB boundaries
-            // which is required for Android 15+ compatibility.
-            useLegacyPackaging = false
-        }
-    }
+    androidResources { noCompress += "ldat" }
 }
 
+kotlin {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
+tasks.withType<Test>().configureEach { maxHeapSize = "128m" }
+
 dependencies {
-    // Core libraries
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.material)
     implementation(libs.androidx.activity)
-    implementation(libs.androidx.constraintlayout)
-
-    // RecyclerView for displaying lists
-    implementation("androidx.recyclerview:recyclerview:1.3.1")
-    
-    // Networking and JSON
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
-    implementation(libs.gson)
-
-    // Compose-related dependencies
-    implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
-    implementation(libs.androidx.material3)
-
-    // Testing dependencies
+    implementation(libs.androidx.recyclerview)
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.material)
+    if (play) implementation(libs.billing)
     testImplementation(libs.junit)
+    testImplementation("org.xerial:sqlite-jdbc:3.47.2.0")
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
+    androidTestImplementation(libs.androidx.espresso)
+    androidTestImplementation(libs.androidx.rules)
 }

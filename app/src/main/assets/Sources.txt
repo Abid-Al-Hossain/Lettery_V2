@@ -1,0 +1,18 @@
+English word lists
+English Speller Database (ESDB), Kevin Atkinson and contributors. Regular and large US and UK lists, filtered to lowercase single words.
+https://github.com/en-wl/wordlist-diff
+The full notices follow below.
+
+Pronunciations
+CMU Pronouncing Dictionary, Carnegie Mellon University. American English pronunciation data is encoded and indexed for stress-independent and rhyme matching. Full CMUdict terms follow the ESDB notice.
+https://github.com/cmusphinx/cmudict
+
+Dictionary
+English Wiktionary contributors, extracted by Tatu Ylönen’s Wiktextract via Kaikki.org.
+https://kaikki.org/dictionary/rawdata.html
+https://en.wiktionary.org/wiki/Wiktionary:Copyrights
+
+The dictionary database is an adaptation distributed under Creative Commons Attribution-ShareAlike 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Letterly selects English entries, normalizes and indexes vocabulary, condenses senses and examples, limits related forms and shortens long etymologies. Source history is available through each entry’s Wiktionary page. Some words have spelling data only. The database license applies separately from the app software.

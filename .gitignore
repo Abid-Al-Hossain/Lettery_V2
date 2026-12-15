@@ -14,3 +14,13 @@
 .cxx
 local.properties
 *.apk
+
+/.kotlin/
+hs_err_pid*.log
+replay_pid*.log
+*.jks
+*.keystore
+*.aab
+*.p12
+*.dpapi
+*.idsig

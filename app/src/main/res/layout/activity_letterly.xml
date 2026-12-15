@@ -1,211 +1,31 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="16dp"
-    android:background="@color/white"
-    tools:context=".Letterly">
-
-    <!-- Mode Selection: Scrollable Tabs to prevent congestion -->
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/canvas" android:orientation="vertical">
+    <View android:id="@+id/statusInset" android:layout_width="match_parent" android:layout_height="0dp"
+        android:background="?attr/brandBar" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:id="@+id/header" android:background="?attr/brandBar" android:minHeight="58dp"
+        android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="8dp">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="9dp"
+            android:importantForAccessibility="no" android:src="@mipmap/ic_launcher_round"/>
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:id="@+id/brand" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="@string/app_name" android:textColor="#FFFFFF"
+            android:letterSpacing="-0.04" android:textSize="27sp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/tour"
+            android:textColor="#FFFFFF" style="@style/SmallAction" android:text="@string/tour"/>
+        <ImageButton android:id="@+id/options" android:layout_width="48dp" android:layout_height="48dp"
+            android:contentDescription="@string/more" android:background="?attr/selectableItemBackgroundBorderless"
+            app:tint="#FFFFFF" android:src="@drawable/ic_options"/>
+    </LinearLayout>
     <com.google.android.material.tabs.TabLayout
-        android:id="@+id/modeTabLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
-        app:tabMode="scrollable"
-        app:tabGravity="fill"
-        app:tabIndicatorFullWidth="true"
-        app:tabRippleColor="@null" />
-
-    <!-- ======================= -->
-    <!-- PATTERN MODE PANEL -->
-    <!-- ======================= -->
-    <LinearLayout
-        android:id="@+id/panelPattern"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:visibility="visible">
-
-        <!-- Add / Remove Box buttons -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_horizontal"
-            android:paddingBottom="8dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/addBoxButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:text="Add Box"
-                android:textAllCaps="false"
-                android:textSize="15sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/removeBoxButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Remove Box"
-                android:textAllCaps="false"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <!-- Box Input RecyclerView -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/topSectionCard"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginBottom="4dp"
-            app:cardElevation="4dp"
-            app:cardCornerRadius="8dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="8dp" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Draggable Handle -->
-        <LinearLayout
-            android:id="@+id/dragHandle"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:background="?android:attr/selectableItemBackground">
-
-            <View
-                android:layout_width="48dp"
-                android:layout_height="4dp"
-                android:background="#BBBBBB"
-                android:alpha="0.7" />
-        </LinearLayout>
-
-        <!-- Find Words Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/findWordsButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginVertical="4dp"
-            android:text="Find Words"
-            android:textAllCaps="false"
-            android:textSize="15sp" />
-
-        <!-- Word Results RecyclerView -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/bottomSectionCard"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
-            app:cardElevation="4dp"
-            app:cardCornerRadius="8dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/wordsRecyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="8dp" />
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
-
-    <!-- ======================= -->
-    <!-- GENERIC MODE PANEL (For all 17 other modes) -->
-    <!-- ======================= -->
-    <LinearLayout
-        android:id="@+id/panelGeneric"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <!-- Mode Description Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#F8F9FA">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <TextView
-                    android:id="@+id/modeDescriptionTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="About this mode"
-                    android:textStyle="bold"
-                    android:textColor="@color/black"
-                    android:textSize="14sp"
-                    android:layout_marginBottom="4dp"/>
-
-                <TextView
-                    android:id="@+id/modeDescriptionContent"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Mode description goes here..."
-                    android:textColor="#666666"
-                    android:textSize="13sp"
-                    android:lineSpacingExtra="2dp"/>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/genericInputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:hint="Search..."
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/genericSearchEditText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="text"
-                android:imeOptions="actionSearch" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/genericSearchButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:text="Search"
-            android:textAllCaps="false"
-            android:textSize="15sp" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            app:cardElevation="4dp"
-            app:cardCornerRadius="8dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/genericResultsRecyclerView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="8dp" />
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
-
+        android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="?attr/brandBar" app:tabInlineLabel="true" app:tabIconTint="#FFFFFF" app:tabIndicatorColor="#FFFFFF" app:tabMode="scrollable" app:tabGravity="start"
+        app:tabIndicatorFullWidth="false" app:tabSelectedTextColor="#FFFFFF"
+        app:tabTextColor="#FFFFFF" />
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/sections" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/status" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:padding="24dp" android:gravity="center" android:orientation="vertical"/>
 </LinearLayout>

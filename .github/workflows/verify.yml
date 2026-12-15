@@ -1,0 +1,31 @@
+name: Verify Letterly
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android 36.1
+        run: sdkmanager "platforms;android-36.1" "build-tools;35.0.0"
+      - name: Offline build and tests
+        run: |
+          bash gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8" testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease lintDebug
+          python3 tools/verify_lexicon.py app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/verify_lexicon.py --deep app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 tools/verify_relations.py
+      - name: Play build
+        run: |
+          bash gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8" -PletterlyPlay=true bundleRelease
+          python3 tools/verify_lexicon.py app/build/outputs/bundle/release/app-release.aab

@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Letterly</string>
-    <string name="add_box">Add Box</string>
-    <string name="remove_box">Remove Box</string>
+    <string name="more">Settings</string>
+    <string name="tour">Tour</string>
+    <string name="resize">Drag up or down to resize. Tap to switch between more results, more controls and equal heights.</string>
+    <item name="submit" type="id"/>
 </resources>

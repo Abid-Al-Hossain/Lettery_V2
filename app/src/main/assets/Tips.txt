@@ -1,0 +1,21 @@
+Pattern
+Set a word size or choose a quick size. Each square is numbered from left to right. Tap any square to include or exclude letters at that position. For example, type a,e,i to allow three alternatives. Leave both fields blank for any letter. Insert before or after the selected square or remove it to shift the remaining rules.
+
+Tap Find words. The top half keeps your rules visible and the bottom half shows a continuous list. Drag the middle handle to resize the halves, or tap it to cycle through sizes. Scroll either half independently. Tap a word for details.
+
+Swipe left or right between sections. Scroll the tabs at the top for more. Tap Tour to repeat the guide for the current section. Use Back and Next to move step by step. Open Appearance from the gear in the header to choose colors, fonts or reduced motion. When motion is reduced, tap Play for automatic steps.
+
+More filters
+Require ee for at least two occurrences of e. Use e2 in Exact counts for exactly two. Vowel count takes one number from 0 to 32. Enter 2 for crane, which has a and e. Only a, e, i, o and u count. A grammatical filter skips words without part-of-speech information. Choose variable length to use a pattern with ? for one letter or * for a variable gap instead of the numbered squares.
+
+Anagram
+Use listen to find silent and enlist. A ? is one blank. Include shorter words to use only some tiles.
+
+Related words and sounds
+Synonyms and antonyms use Wiktionary links. Rhymes, homophones, sound-alikes and consonant matches use American English pronunciations from CMUdict. Coverage varies. Sound-alike replaces one sound. Homophones ignore stress. Consonants compares spoken sounds in order, ignoring vowels. Rat and arty both have R then T in American English. The final y in arty sounds like a vowel. A word with more than one listed pronunciation can match on any of them.
+
+Vocabulary
+Common uses the regular US and UK lists. Extended adds larger spelling lists. All includes additional English Wiktionary entries. Common first groups by list, then sorts alphabetically. Letterly searches single words of 1 to 32 English letters.
+
+Saved
+Save a word from its card or a search from its results. Up to 50 recent searches are kept on this device.
