@@ -53,6 +53,20 @@ fun LinearLayout.action(value: String, primary: Boolean = false, click: () -> Un
     return button
 }
 
+internal fun LinearLayout.resultAction(value: String, icon: Int, click: () -> Unit) =
+    action(value,click=click).apply {
+        strokeWidth = 0
+        minHeight = context.dp(48)
+        minWidth = context.dp(48)
+        setPadding(context.dp(4),context.dp(6),context.dp(4),context.dp(6))
+        iconPadding = context.dp(5)
+        iconSize = context.dp(18)
+        iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+        if (resources.configuration.screenWidthDp / resources.configuration.fontScale >= 350) {
+            setIconResource(icon)
+        }
+    }
+
 fun LinearLayout.field(title: String, initial: String, numeric: Boolean = false): TextInputEditText {
     val box = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedStyle)
     box.hint = title
@@ -60,9 +74,18 @@ fun LinearLayout.field(title: String, initial: String, numeric: Boolean = false)
         isSingleLine = true
         inputType = if (numeric) InputType.TYPE_CLASS_NUMBER
             else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        filters = arrayOf(InputFilter.LengthFilter(if (numeric) 2 else 960))
+        filters = arrayOf(InputFilter.LengthFilter(if (numeric) 3 else 960))
         tag = title
         letterFont()
+        // An incoming field can receive its first tap during the outgoing IME hide.
+        setOnClickListener {
+            post {
+                if (hasFocus() && hasWindowFocus() && isShown && showSoftInputOnFocus) {
+                    androidx.core.view.ViewCompat.getWindowInsetsController(this)
+                        ?.show(androidx.core.view.WindowInsetsCompat.Type.ime())
+                }
+            }
+        }
         setText(initial)
         if (Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
     }

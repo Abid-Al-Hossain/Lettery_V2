@@ -34,6 +34,7 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
         light.elevation = host.dp(6).toFloat()
         addView(light)
         list.layoutManager = GridLayoutManager(host,2)
+        pane.findViewById<ResultRail>(R.id.resultRail).bind(pane)
         // Block editing and keyboard focus inside the demo. The controls below stay accessible.
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         isClickable = true
@@ -63,12 +64,12 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
         form.removeAllViews()
         summary.removeAllViews()
         scroll.scrollTo(0,0)
-        grip.isVisible = mode != Mode.SAVED
-        results.isVisible = mode != Mode.SAVED
-        if (mode != Mode.SAVED) {
+        grip.isVisible = mode != Mode.SAVED && mode != Mode.MINE
+        results.isVisible = mode != Mode.SAVED && mode != Mode.MINE
+        if (mode != Mode.SAVED && mode != Mode.MINE) {
             split(0.62f)
             summary.label("Results",18,bold=true)
-            SearchForm(form,Search(mode),{ query = it },{},{ reset() },::showCard)
+            SearchForm(form,Search(mode),{ query = it },{},{ reset() },::showCard,pane.findViewById(R.id.searchDock))
         }
     }
 
@@ -106,32 +107,55 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
         summary.label(if (page.total == 1) "1 word" else "%,d words".format(page.total),16,bold=true).apply {
             layoutParams = LinearLayout.LayoutParams(0,-2,1.45f)
         }
-        val save = summary.action("Save") {}
+        val save = summary.resultAction("Save", R.drawable.ic_saved) {}
         save.tag = "save"
         save.setOnClickListener { save.text = "Unsave" }
-        summary.action("Export") {}.tag = "export"
+        summary.resultAction("Export", R.drawable.ic_export_list) {}.tag = "export"
         list.adapter = WordAdapter(host.vm.words,Screen.Matches(input,page)) {}
         if (animate) focus(results)
     }
 
-    private suspend fun word() {
-        val content = host.column(16)
-        content.label(first,24,bold=true)
-        content.action("Save word") {}.apply {
+    private suspend fun word(section: Int = 0, linked: Boolean = false, notebook: Boolean = false) {
+        val content = host.column(10)
+        val title = content.row().apply {
+            setBackgroundColor(host.barColor)
+            setPadding(host.dp(12),host.dp(8),host.dp(12),host.dp(8))
+        }
+        if (linked) title.action("Back") {}.setTextColor(Color.WHITE)
+        val word = if (linked) "book" else first
+        title.label(word,22,bold=true).apply {
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0,-2,1f)
+        }
+        val tabs = content.row()
+        listOf("Meanings","Related").forEachIndexed { index, name ->
+            tabs.action(name,index==section) {}.apply {
+                textSize = 13f
+                setPadding(host.dp(2),0,host.dp(2),0)
+            }
+        }
+        val body = host.column(6)
+        content.addView(body)
+        val footer = content.row()
+        footer.action("Save word",true) {}.apply {
             tag = "favorite"
             setOnClickListener { text = "Unsave" }
         }
+        footer.action("Close") {}
         showCard(content)
-        val loading = content.loader(44)
-        val entries = host.vm.words.details(first)
-        content.removeView(loading)
-        if (entries.length() > 0) renderEntry(content,entries.getJSONObject(0))
-        else content.label("No definition for this spelling in the offline edition.")
-        focus(popup)
-        if (animate && host.motion) {
-            delay(750)
-            popup.smoothScrollBy(0,host.dp(130))
+        val entries = host.vm.words.details(word)
+        // A short preview keeps the bookmark control reachable even for long entries.
+        for (i in 0 until entries.length()) {
+            renderEntry(body, entries.getJSONObject(i),section)
+            if (body.childCount > 0) break
         }
+        if (notebook) {
+            val add = body.action("Add my example") {}
+            focus(add)
+            return
+        }
+        if (body.childCount == 0) body.label("No entry for this spelling in this section.")
+        focus(if (linked) title else tabs.getChildAt(section))
     }
 
     private fun saved(key: String) {
@@ -149,6 +173,24 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
         val key = step.target
         if (!visible) light.target = null
         when (key) {
+            "myAdd","myForm","myEdit" -> {
+                form.removeAllViews()
+                form.label("My words",22,bold=true)
+                val add=form.action("Add word",true) {}
+                if (key=="myForm") {
+                    val title=form.field("Word or phrase","")
+                    focus(title)
+                    for (c in "moonleaf") { title.append(c.toString()); if (visible && host.motion) delay(100) }
+                    form.field("Definition","A leaf that opens under moonlight.")
+                    focus(form.action("Save",true) {})
+                } else if (key=="myEdit") {
+                    val row = PersonalRow(host)
+                    row.bind("moonleaf", {}, {}, {})
+                    form.addView(row)
+                    focus(row)
+                } else focus(add)
+                return
+            }
             "Words","Searches","History" -> saved(key)
             "divider" -> {
                 focus(grip)
@@ -162,6 +204,21 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
                 return
             }
             "card" -> { word(); return }
+            "demoNotebook" -> { word(notebook=true); return }
+            "demoRelated" -> { word(1); return }
+            "demoLink" -> {
+                val views = ArrayList<View>()
+                popup.findViewsWithText(views,"book",View.FIND_VIEWS_WITH_TEXT)
+                val chip = views.first { it is com.google.android.material.chip.Chip && it.text.toString()=="book" }
+                focus(chip)
+                word(linked=true)
+                return
+            }
+            "demoBack" -> {
+                focus(popup.findViewWithTag<View>("Back"))
+                word(1)
+                return
+            }
             "save" -> showCard(null)
             "More filters" -> split(0.72f)
             "navigation" -> {

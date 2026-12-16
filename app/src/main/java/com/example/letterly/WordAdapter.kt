@@ -21,7 +21,15 @@ class WordAdapter(
     private val open: (String) -> Unit
 ) : RecyclerView.Adapter<WordAdapter.Holder>() {
     private val plan = Matcher.compile(matches.query)
-    private val total = matches.page.total
+    private var total = matches.page.total
+    private val firstRows = matches.page.rows
+    fun finishCount(page: Results): Boolean {
+        if (page.rows !== firstRows || page.counting || page.total < total) return false
+        val start = total
+        total = page.total
+        if (total > start) notifyItemRangeInserted(start,total-start)
+        return true
+    }
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val windows = LruCache<Int,List<String>>(6)
     private val loading = mutableMapOf<Int,Job>()
@@ -30,7 +38,6 @@ class WordAdapter(
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val label = view.findViewById<TextView>(R.id.word).apply { letterFont(true) }
-        val loading = view.findViewById<LogoLoader>(R.id.waiting)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -43,22 +50,49 @@ class WordAdapter(
         val start = position - position % size
         val word = windows.get(start)?.getOrNull(position-start)
         val retry = start in failed
-        holder.loading.visibility = if (word == null && !retry) View.VISIBLE else View.GONE
+        holder.itemView.visibility = if (word == null && !retry) View.INVISIBLE else View.VISIBLE
         holder.label.text = word ?: if (retry) "Tap to retry" else ""
-        if (word != null && (position < 12 || holder.itemView.isAttachedToWindow))
-            holder.itemView.arrive(if (position < 12) 40L * position else 0L)
-        else {
-            holder.itemView.animate().cancel()
-            holder.itemView.alpha = 1f
-            holder.itemView.translationY = 0f
-        }
+        // Recycled and jumped-to rows must be immediately readable.
         holder.itemView.setOnClickListener {
             if (word != null) open(word)
             else if (failed.remove(start)) request(start)
         }
-        if (word == null && !retry) request(start)
-        if (position-start >= size-20) request(start+size)
-        if (position-start < 12) request(start-size)
+        if (word == null && !retry) {
+            loading.keys.filter { kotlin.math.abs(it-start) > size*2 }.forEach {
+                loading.remove(it)?.cancel()
+            }
+            request(start)
+        }
+        if (position-start >= size-36) request(start+size)
+        if (position-start < 36) request(start-size)
+    }
+
+    private var jump: Job? = null
+
+    fun cancelJump() {
+        jump?.cancel()
+        jump = null
+    }
+
+    // Keep the current rows on screen while a distant window is being read.
+    // Only the most recent gesture may move the viewport.
+    fun jumpTo(position: Int, capacity: Int, land: () -> Unit) {
+        cancelJump()
+        val size = WordRepository.PAGE
+        val first = position.coerceAtMost((total - capacity).coerceAtLeast(0))
+        val last = (position + capacity - 1).coerceAtMost(total - 1)
+        val starts = (first / size .. last / size).map { it * size }
+        loading.keys.filter { it !in starts && kotlin.math.abs(it-position) > 2*size }
+            .forEach { loading.remove(it)?.cancel() }
+        if (starts.all { windows.get(it) != null }) {
+            land()
+            return
+        }
+        jump = scope.launch {
+            for (start in starts) request(start)
+            for (start in starts) loading[start]?.join()
+            land()
+        }
     }
 
     private fun request(start: Int) {
@@ -72,7 +106,7 @@ class WordAdapter(
             } catch (e: Exception) {
                 failed.add(start)
             } finally {
-                loading.remove(start)
+                if (loading[start] === coroutineContext[Job]) loading.remove(start)
             }
             notifyItemRangeChanged(start,minOf(WordRepository.PAGE,total-start))
         }

@@ -168,7 +168,7 @@ class SettingsDialog : DialogFragment() {
             option("Appearance") { editing = true; render() }
             option("Search tips") { article("Search tips",listOf("Tips.txt")) }
             option("Dictionary sources and licenses") {
-                article("Dictionary sources",listOf("Sources.txt","ESDB.txt","CMU.txt"))
+                article("Dictionary sources",listOf("Sources.txt","ESDB.txt","CMU.txt","WordNet.txt","Frequency.txt","MaterialSymbols.txt"))
             }
             option("Font licenses") { choose("Font licenses") }
             option("Privacy") { article("Privacy",listOf("Privacy.txt")) }

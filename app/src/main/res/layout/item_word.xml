@@ -8,6 +8,4 @@
         android:layout_height="wrap_content" android:minHeight="60dp" android:padding="14dp"
         android:textSize="18sp" android:textColor="@color/ink" android:textStyle="bold"
         android:gravity="center"/>
-    <com.example.letterly.LogoLoader android:id="@+id/waiting" android:layout_width="38dp"
-        android:layout_height="38dp" android:layout_gravity="center" android:visibility="gone"/>
 </com.google.android.material.card.MaterialCardView>

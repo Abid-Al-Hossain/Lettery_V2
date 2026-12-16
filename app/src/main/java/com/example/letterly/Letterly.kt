@@ -20,18 +20,24 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
-import com.google.android.material.tabs.TabLayoutMediator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class Letterly : AppCompatActivity() {
+    internal val speaker = OfflineSpeaker(this)
     val vm by viewModels<WordViewModel>()
     lateinit var upgrade: Upgrade
         private set
     private lateinit var sections: ViewPager2
-    private var mediator: TabLayoutMediator? = null
+    // A null range means the pager has settled and can prepare both neighbours.
+    private val movingPages = kotlinx.coroutines.flow.MutableStateFlow<IntRange?>(null)
+    internal suspend fun awaitPage(mode: Mode) {
+        val index = vm.sections.indexOf(mode)
+        movingPages.first { it == null || index in it }
+    }
     private var interactedWithPage = false
     private val tourRequest = Runnable { showTour(false) }
     private val exportFile = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -108,10 +114,28 @@ class Letterly : AppCompatActivity() {
                             status.label(state.message)
                             status.action("Retry") { vm.install() }
                         }
-                        else -> if (sections.adapter == null) { setupTabs(); sections.arrive() }
+                        else -> if (sections.adapter == null) {
+                            setupTabs()
+                            sections.arrive()
+                            openDaily(intent)
+                            sections.postDelayed({ if (!isFinishing && !isDestroyed) speaker.prepare() }, 400)
+                        }
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(vm.ready) openDaily(intent)
+    }
+
+    private fun openDaily(request:android.content.Intent) {
+        if(request.action=="com.example.letterly.DAILY") {
+            request.action=null
+            openWord(dailyWord())
         }
     }
 
@@ -125,10 +149,27 @@ class Letterly : AppCompatActivity() {
         }
         sections.setCurrentItem(initial,false)
         val tabs = findViewById<TabLayout>(R.id.tabs)
-        mediator = TabLayoutMediator(tabs,sections,true,motion) { tab,index ->
-            tab.text = vm.sections[index].title
-            tab.setIcon(vm.sections[index].icon)
-        }.also { it.attach() }
+        vm.sections.forEachIndexed { index, mode ->
+            tabs.addTab(tabs.newTab().setText(mode.title).setIcon(mode.icon), index == initial)
+        }
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                val delta = tab.position - sections.currentItem
+                if (delta == 0) return
+                // Long jumps should never inflate or animate through intervening forms.
+                val adjacent = kotlin.math.abs(delta) == 1
+                sections.animate().cancel()
+                sections.translationX = 0f
+                sections.setCurrentItem(tab.position, motion && adjacent)
+                if (motion && !adjacent) {
+                    sections.translationX = dp(if (delta > 0) 16 else -16).toFloat()
+                    sections.animate().translationX(0f).setStartDelay(0).setDuration(180)
+                        .setInterpolator(ease()).start()
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
         fun styleTab(view: View) {
             if (view is TextView) view.letterFont(true)
             if (view is android.view.ViewGroup) {
@@ -136,11 +177,28 @@ class Letterly : AppCompatActivity() {
             }
         }
         styleTab(tabs)
-        if (motion) sections.setPageTransformer { page, distance ->
-            page.alpha = 1f - 0.36f * kotlin.math.abs(distance).coerceAtMost(1f)
+        // Keep adjacent forms ready and let the pager slide opaque pages directly.
+        sections.offscreenPageLimit = 1
+        // Cache detached holders for this fixed set of tabs. Keep only neighbours
+        // attached so keyboard insets and layout passes stay local.
+        (sections.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)
+            ?.setItemViewCacheSize(vm.sections.size)
+        var settled = initial
+        fun inTransit(target: Int) {
+            movingPages.value = if (kotlin.math.abs(target-settled) > 1) target..target
+                else minOf(settled,target)..maxOf(settled,target)
         }
         sections.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(position: Int, offset: Float, pixels: Int) {
+                if (sections.scrollState != ViewPager2.SCROLL_STATE_IDLE) {
+                    tabs.setScrollPosition(position, offset, true, true)
+                }
+            }
             override fun onPageSelected(position: Int) {
+                if (tabs.selectedTabPosition != position) tabs.selectTab(tabs.getTabAt(position))
+
+                if (sections.scrollState != ViewPager2.SCROLL_STATE_IDLE) inTransit(position)
+                else settled = position
                 val destination = vm.sections[position]
                 if (vm.mode != destination) {
                     interactedWithPage = false
@@ -159,7 +217,11 @@ class Letterly : AppCompatActivity() {
             }
             override fun onPageScrollStateChanged(state: Int) {
                 sections.removeCallbacks(tourRequest)
-                if (state == ViewPager2.SCROLL_STATE_IDLE) scheduleTour()
+                if (state == ViewPager2.SCROLL_STATE_IDLE) {
+                    settled = sections.currentItem
+                    movingPages.value = null
+                    scheduleTour()
+                } else inTransit(sections.currentItem)
             }
         })
         scheduleTour()
@@ -210,15 +272,15 @@ class Letterly : AppCompatActivity() {
     override fun onResume() { super.onResume(); upgrade.start(); scheduleTour() }
     override fun onDestroy() {
         sections.removeCallbacks(tourRequest)
-        mediator?.detach()
+        speaker.close()
         upgrade.close()
         super.onDestroy()
     }
 
-    fun openWord(word: String) {
+    fun openWord(word: String, query:Search? = null) {
         val manager = supportFragmentManager
         if (manager.isStateSaved || manager.findFragmentByTag("card") != null) return
-        WordCard().apply { arguments = Bundle().apply { putString("word",word) } }.showNow(manager,"card")
+        WordCard().apply { arguments = Bundle().apply { putString("word",word); putString("query",query?.encode()) } }.showNow(manager,"card")
     }
 
     fun refreshFavorites() {

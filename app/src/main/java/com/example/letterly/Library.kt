@@ -6,7 +6,7 @@ import org.json.JSONArray
 
 internal fun Search.encode() = JSONArray(listOf(mode.name, text, required, excluded, prefix, suffix,
     contains, minimum, maximum, vowels, counts, unique, tier, alphabetical, part, subsets,
-    positions.map { listOf(it.include, it.exclude) },variable)).toString()
+    positions.map { listOf(it.include, it.exclude) },variable,repeatAt,within)).toString()
 
 internal fun decode(data: String): Search = JSONArray(data).run {
     Search(Mode.valueOf(getString(0)), getString(1), getString(2), getString(3), getString(4),
@@ -15,7 +15,7 @@ internal fun decode(data: String): Search = JSONArray(data).run {
         optJSONArray(16)?.let { slots -> List(slots.length()) { index ->
             val slot = slots.getJSONArray(index)
             LetterRule(slot.getString(0), slot.getString(1))
-        } }.orEmpty(),optBoolean(17,false))
+        } }.orEmpty(),optBoolean(17,false),optString(18,""),optString(19,""))
 }
 
 fun Search.description(): String = listOf(
@@ -23,8 +23,10 @@ fun Search.description(): String = listOf(
     excluded.takeIf { it.isNotBlank() }?.let { "−$it" },
     prefix.takeIf { it.isNotBlank() }?.let { "$it…" }, suffix.takeIf { it.isNotBlank() }?.let { "…$it" },
     contains.takeIf { it.isNotBlank() }?.let { "…$it…" },
-    if (minimum.isNotBlank() || maximum.isNotBlank()) minimum.ifBlank { "1" } + "–" + maximum.ifBlank { "32" } else null,
+    if (minimum.isNotBlank() || maximum.isNotBlank()) minimum.ifBlank { "1" } + "–" + maximum.ifBlank { MAX_LETTERS.toString() } else null,
     vowels.takeIf { it.isNotBlank() }?.let { "$it vowels" }, counts.takeIf { it.isNotBlank() },
+    repeatAt.takeIf { it.isNotBlank() }?.let { "equal $it" },
+    within.takeIf { it.isNotBlank() }?.let { "contains $it" },
     if (unique) "unique" else null, if (subsets) "subsets" else null,
     if (tier < 2) listOf("common","extended")[tier] else null,
     if (part > 0) parts[part] else null
@@ -34,6 +36,8 @@ val parts = listOf("Any part of speech","Noun","Verb","Adjective","Adverb","Pron
     "Preposition","Conjunction","Interjection","Determiner","Number","Article")
 
 class Library(context: Context) {
+    var revision = 0
+        private set
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     fun list(key: String): List<String> {
         val a = JSONArray(prefs.getString(key, "[]") ?: "[]")
@@ -44,7 +48,8 @@ class Library(context: Context) {
         next.remove(value)
         if (!remove) next.add(0, value)
         val values = if (key == "history") next.take(50) else next
+        revision++
         prefs.edit().putString(key, JSONArray(values).toString()).apply()
     }
-    fun clearHistory() { prefs.edit().remove("history").apply() }
+    fun clearHistory() { revision++; prefs.edit().remove("history").apply() }
 }

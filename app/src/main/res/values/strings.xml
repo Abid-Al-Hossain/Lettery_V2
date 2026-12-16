@@ -4,4 +4,7 @@
     <string name="tour">Tour</string>
     <string name="resize">Drag up or down to resize. Tap to switch between more results, more controls and equal heights.</string>
     <item name="submit" type="id"/>
+    <string name="first_result">First result</string>
+    <string name="last_result">Last result</string>
+    <string name="scroll_results">Scroll through results</string>
 </resources>

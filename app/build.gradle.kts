@@ -14,8 +14,8 @@ android {
         applicationId = "com.abidalhossain.letterly"
         minSdk = 23
         targetSdk = 36
-        versionCode = 3
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "3.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     sourceSets.getByName("main").java.srcDir(if (play) "src/play/java" else "src/offline/java")

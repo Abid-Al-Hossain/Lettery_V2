@@ -48,6 +48,13 @@ class SearchTest {
         assertEquals(listOf("crane","crate","crave"),run(Search(text="C[RL]A[^Z]E",required="r",excluded="s,z")))
         assertEquals(listOf("chafe","chase","clade"),run(Search(text="c[^r]a?e")))
     }
+    @Test fun equalPositionsAndFiltering() {
+        assertEquals(listOf("apple","apply"),run(Search(text="a????",repeatAt="2,3",within="pp")))
+        assertThrows(IllegalArgumentException::class.java) { Matcher.compile(Search(text="???",repeatAt="1,4")) }
+        assertTrue(withinTwo("germnatez","germinate"))
+        assertFalse(withinTwo("cattle","apple"))
+    }
+
     @Test fun repeatedLetters() {
         assertEquals(listOf("letter","letters"),run(Search(text="l*",required="t,t",counts="e2")))
         assertEquals(listOf("bee"),run(Search(text="b*",counts="e2",maximum="3")))
@@ -110,6 +117,7 @@ class SearchTest {
                         word.indices.all { word[it] == seed[it] || (it == cut && word[it] == 'a') }
                 }
             }.sorted()
+            if (expected.isNotEmpty()) assertNull("case $i $query",query.conflict())
             assertEquals("case $i $query",expected,run(query))
         }
     }
@@ -146,6 +154,7 @@ class SearchTest {
                         mask[i] == '?' || mask[i] == candidate[if (i < gap) i else candidate.length-mask.length+i]
                     }
             }.sorted()
+            if (expected.isNotEmpty()) assertNull("trial $trial $query",query.conflict())
             assertEquals("trial $trial $query",expected,run(query))
         }
     }
@@ -157,7 +166,7 @@ class SearchTest {
             val plan = Matcher.compile(Search(mode,"  RaT  "))
             assertEquals(if (mode.tool) listOf("rat","rat") else listOf("rat"),plan.args)
             assertEquals(plan.args.size,plan.select().count { it == '?' })
-            folder.resolve(mode.name + ".sql").writeText(plan.select())
+            folder.resolve(mode.name + ".sql").writeText(plan.ordered())
         }
     }
 
@@ -167,5 +176,34 @@ class SearchTest {
             Search(Mode.ANAGRAM,"a*"), Search(text="a",vowels="-1"),Search(required="'"))) {
             assertThrows(IllegalArgumentException::class.java) { Matcher.compile(query) }
         }
+    }
+
+    @Test fun dictionaryPreservesSpellingAndOffersSingleEditCorrections() {
+        assertEquals("New York",Matcher.compile(Search(Mode.DICTIONARY,"  New   York ")).lookup)
+        assertEquals("don't",headword("don’t"))
+        assertEquals("cafe",lookupKey("CAFÉ"))
+        assertEquals("mother-in-law",lookupKey("mother‑in‑law"))
+        for (typo in listOf("germniate","geminate","germinatxe","germimate")) {
+            assertTrue(typo,"germinate" in nearSpellings(typo))
+        }
+    }
+
+    @Test fun noThirtyTwoLetterCutoff() {
+        for (n in listOf(33,45,100,MAX_LETTERS)) {
+            Matcher.compile(Search(text="?".repeat(n)))
+            Matcher.compile(Search(Mode.ANAGRAM,"a".repeat(n)))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Matcher.compile(Search(text="?".repeat(MAX_LETTERS+1)))
+        }
+    }
+
+    @Test fun filterExplanationsKeepFeasiblePatterns() {
+        assertTrue(Search(text="a??",prefix="b").conflict()!!.contains("Position 1"))
+        assertNotNull(Search(text="[ae]??",vowels="0").conflict())
+        assertNotNull(Search(text="????",contains="ee",unique=true).conflict())
+        assertNotNull(Search(Mode.ANAGRAM,"rat",required="z").conflict())
+        assertNull(Search(text="g*e",contains="min",suffix="ate",vowels="4").conflict())
+        assertNull(Search(Mode.ANAGRAM,"ra?",required="z").conflict())
     }
 }

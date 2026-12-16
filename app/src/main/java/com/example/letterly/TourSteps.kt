@@ -7,8 +7,14 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
     fun step(tip: String, target: String, value: String? = null) {
         add(Lesson(tip,target,value))
     }
+    if (mode == Mode.MINE) {
+        step("Add a spelling missing from Dictionary. It stays on this phone.", "myAdd")
+        step("Enter the word, definition and optional example. More details adds pronunciation and links. Add another meaning for a different use.", "myForm")
+        step("Tap the word to read it, the pencil to edit it or the bin to delete it after confirmation.", "myEdit")
+        return@buildList
+    }
     if (mode == Mode.SAVED) {
-        step("Words holds your favorites. Tap a word to read it again.", "Words")
+        step("Words holds your favorites, the daily word and flashcards. Use Tools on a card for collections.", "Words")
         step("Save word adds a favorite. Unsave removes only the bookmark.", "card")
         step("Searches keeps your saved rules. Tap one to run it again.", "Searches")
         step("History keeps the latest 50 searches on this device. Tap one to repeat it.", "History")
@@ -19,10 +25,10 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
     val pattern = mode == Mode.PATTERN
     val rack = mode == Mode.ANAGRAM
     if (pattern) {
-        step("Enter 1 to 32 letters, or tap a quick size from 4 to 8. Let’s try five.", "Word size","5")
+        step("Enter 1 to $MAX_LETTERS letters, or tap a quick size from 4 to 8. Let’s try five.", "Word size","5")
         step("Set size makes a square for each letter. Empty squares match any letter.", "Set size")
-        step("Tap any numbered square to edit that position. Here’s the first.", "slot0")
-        step("Include one letter or several alternatives separated by commas. We’ll allow C or S.", "Include letters","c,s")
+        step("Tap a square to edit its position. Undo and Redo reverse recent box changes.", "slot0")
+        step("Include letters like c,s. Show possible letters counts matches using the other squares.", "Include letters","c,s")
         step("Apply keeps the rule. Tap the same square later to edit it or clear both fields.", "Apply")
         step("Let’s set a different rule for the second position.", "slot1")
         step("Exclude letters only here. Typing b,d rules out both at position 2.", "Exclude letters","b,d")
@@ -42,16 +48,22 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
             Mode.HOMOPHONE -> "sea"
             Mode.RHYME -> "light"
             Mode.SOUND, Mode.CONSONANT -> "cat"
-            else -> "bank"
+            Mode.DICTIONARY -> "books"
         }
-        step(mode.help.ifEmpty { "Look up the exact spelling of one English word." } + " Try $word.",
+        step(mode.help.ifEmpty { "Type a word or phrase. Tap a completion, or use Look up for spelling suggestions." } + " Try $word.",
             "Word, e.g. bank",word)
     }
     step("Run the search on this phone. The list opens below, leaving your input in place.", "submit")
-    step("Drag the divider up for more results, down for more controls, or tap to cycle sizes.", "divider")
-    step("Scroll the results independently. Tap a word to open its card.", "results")
-    step("Scroll for meanings, pronunciation, examples, forms, related words, Bangla and origins when available.", "card")
-    step("Save word bookmarks the word in Saved. Tap Unsave to remove it. Close returns to the list.", "favorite")
+    step("Drag the divider to resize. Tap or drag the side bar to skip through results. Scroll down or up, then tap the double chevron to jump to that end.", "divider")
+    step("Tap a word to open its card. Filter list narrows a result list.", "results")
+    step("Meanings shows definitions and pronunciation. Scroll down for word origins when available.", "card")
+    if (mode == Mode.DICTIONARY) {
+        step("Examples appear under Meanings. Add my example saves your own sentence on this phone.", "demoNotebook")
+        step("Related groups links by meaning. Here, books is the plural of book.", "demoRelated")
+        step("Tap book to read the base word. You can follow synonyms and antonyms the same way.", "demoLink")
+        step("Back returns to the link you followed. Close leaves the card.", "demoBack")
+    }
+    step("Save word bookmarks the word. Tools lets you hear, copy, share or collect it. Close returns to the list.", "favorite")
     step("Save keeps this search in Saved. Tap Unsave to remove it.", "save")
     step(if (play) "Export uses the lifetime upgrade. Choose where to save your word list as text."
         else "Export saves the matches as a text file. Choose its destination in the file picker.", "export")
@@ -62,6 +74,7 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
         step("Starts with fixes the opening letters.", "Starts with",if (pattern) "c" else "l")
         step("Ends with fixes the final letters.", "Ends with",if (pattern) "e" else "n")
         step("Contains sequence keeps these letters together, in order.", "Contains sequence",if (pattern) "ra" else "is")
+        if (pattern) step("To repeat a letter, enter two positions like 2,4. Leave blank for this example.", "Same letter at positions, e.g. 2,4","")
         step("Type a letter followed by a count. Separate rules with commas. Here each letter must appear once.", "Exact counts, e.g. e2,t1",if (pattern) "e1,a1" else "e1,t1")
         step("Enter a number, not letters. 2 means exactly two vowels, counting a, e, i, o and u. Blank allows any count.", "Vowel count (a e i o u)","2")
         step("No repeated letters allows each letter at most once.", "No repeated letters")
@@ -72,9 +85,9 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
             step("Switch to variable length to use a typed pattern in place of the squares.", "Use a variable length instead of squares")
             step("? stands for one letter and * for any gap. [ae] allows A or E. [^s] rules out S.", "Flexible pattern, e.g. c*e","c?*e")
         }
-        step("Set a minimum length from 1 to 32. Leave it blank for no lower limit.", "Min length","4")
+        step("Set a minimum length from 1 to $MAX_LETTERS. Leave it blank for no lower limit.", "Min length","4")
         step("Set the longest allowed match here.", "Max length",if (pattern) "8" else "6")
-        step("Apply combines the rules. If nothing matches, loosen a filter. Pattern also refreshes as you edit.", "Apply filters")
+        step("Find words combines your rules. The button stays above the divider as you drag.", "submit")
     }
     step("Clear resets this section. This demonstration leaves your own searches unchanged.", if (pattern || rack) "Clear all" else "Clear")
     step("Swipe left or right for more sections. Tap Tour to replay, or open Appearance in the header for colors, fonts and motion.", "navigation")

@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Set up Android 36.1
-        run: sdkmanager "platforms;android-36.1" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.0.0" "build-tools;36.1.0"
       - name: Offline build and tests
         run: |
           bash gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8" testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease lintDebug

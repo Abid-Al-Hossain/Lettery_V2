@@ -1,21 +1,36 @@
 Pattern
 Set a word size or choose a quick size. Each square is numbered from left to right. Tap any square to include or exclude letters at that position. For example, type a,e,i to allow three alternatives. Leave both fields blank for any letter. Insert before or after the selected square or remove it to shift the remaining rules.
 
-Tap Find words. The top half keeps your rules visible and the bottom half shows a continuous list. Drag the middle handle to resize the halves, or tap it to cycle through sizes. Scroll either half independently. Tap a word for details.
+Undo and Redo change the last box edit. After a search, the highlighted square gives the best chance of narrowing your list. Tap a square and choose Show possible letters to see counts based on your other rules. Choose Include or Exclude, tap letters, then Apply.
+
+Find words and Look up stay above the handle as you drag. Tap it to run the search. The top half keeps your rules visible and the bottom half shows a continuous list. Drag the middle handle to resize the halves, or tap it to cycle through sizes. Scroll either half independently. Tap or drag the side bar to skip through a long list. Scroll down to reveal a shortcut to the last word. Scroll up to reveal the shortcut to the first word. Tap Filter list to narrow the results. Tap a word for details and scroll to Why this matches.
 
 Swipe left or right between sections. Scroll the tabs at the top for more. Tap Tour to repeat the guide for the current section. Use Back and Next to move step by step. Open Appearance from the gear in the header to choose colors, fonts or reduced motion. When motion is reduced, tap Play for automatic steps.
 
 More filters
-Require ee for at least two occurrences of e. Use e2 in Exact counts for exactly two. Vowel count takes one number from 0 to 32. Enter 2 for crane, which has a and e. Only a, e, i, o and u count. A grammatical filter skips words without part-of-speech information. Choose variable length to use a pattern with ? for one letter or * for a variable gap instead of the numbered squares.
+Find More filters and Clear all above the squares. For equal letters at two positions, enter 2,4 in Same letter at positions. Use / between separate groups. Crossword selects all vocabulary. The 5-letter preset selects common vocabulary. Clear all before choosing a preset if you want to forget previous rules.
+
+Require ee for at least two occurrences of e. Use e2 in Exact counts for exactly two. Vowel count takes one number from 0 to 256. Enter 2 for crane, which has a and e. Only a, e, i, o and u count. A grammatical filter skips words without part-of-speech information. Choose variable length to use a pattern with ? for one letter or * for a variable gap instead of the numbered squares.
+
+Dictionary
+Type a word, a contraction like don't, a phrase like ice cream, a hyphenated term like mother-in-law, a name or an accented spelling. Tap a suggestion, then the result. Look up checks the spelling and offers nearby alternatives if there is no exact match. The letter grids and sound searches use A–Z. On a word card, read examples under Meanings. Use Related for linked words. Tap a linked word to explore it, then Back to return.
 
 Anagram
 Use listen to find silent and enlist. A ? is one blank. Include shorter words to use only some tiles.
 
 Related words and sounds
-Synonyms and antonyms use Wiktionary links. Rhymes, homophones, sound-alikes and consonant matches use American English pronunciations from CMUdict. Coverage varies. Sound-alike replaces one sound. Homophones ignore stress. Consonants compares spoken sounds in order, ignoring vowels. Rat and arty both have R then T in American English. The final y in arty sounds like a vowel. A word with more than one listed pronunciation can match on any of them.
+Synonyms and antonyms use Wiktionary and WordNet links. Rhymes, homophones, sound-alikes and consonant matches use American English pronunciations from CMUdict. Coverage varies. Sound-alike replaces one sound. Homophones ignore stress. Consonants compares spoken sounds in order, ignoring vowels. Rat and arty both have R then T in American English. The final y in arty sounds like a vowel. A word with more than one listed pronunciation can match on any of them.
 
 Vocabulary
-Common uses the regular US and UK lists. Extended adds larger spelling lists. All includes additional English Wiktionary entries. Common first groups by list, then sorts alphabetically. Letterly searches single words of 1 to 32 English letters.
+Common uses the regular US and UK lists. Extended adds larger spelling lists. All includes additional English Wiktionary entries. Common first uses word frequency where available, then vocabulary tier and spelling. Frequency bands indicate how often a word occurs, not its reading level. Pattern and Anagram accept 1 to 256 English letters. Use Dictionary for names, punctuation and spaces.
+
+Examples
+Examples next to a numbered definition illustrate that meaning. In a sentence shows a spelling in context. Tap the source credit for details. This extra sentence may illustrate a different meaning. Some entries have no sourced example. Word origin shows which numbered meanings share a history. Tap Add my example to write your own. To remove it, tap Edit my example, clear the text and save.
+
+My words
+Use Add word after a failed lookup or in My words. Supply the spelling and definition. More details accepts pronunciation, forms, word origin and links. Add another meaning for a different use. Personal A–Z words appear in All vocabulary. Tap the word to read its card, the pencil to edit it or the bin to remove it.
 
 Saved
+Tap a grammatical heading to fold or open it. Use Tools on a card for offline pronunciation, copying, sharing or collections. Listening needs an installed English voice. Saved includes a daily word and practice cards for favorites and collections. Add the Letterly widget from the Android home screen.
+
 Save a word from its card or a search from its results. Up to 50 recent searches are kept on this device.

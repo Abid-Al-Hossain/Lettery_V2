@@ -1,6 +1,8 @@
 package com.example.letterly
 
 import android.content.Context
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -21,11 +23,49 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         if (draft.variable || '*' in draft.text) emptyList() else
             runCatching { Matcher.slots(draft.text).map(LetterRule::fromToken) }.getOrDefault(emptyList())
     }.toMutableList()
+    var query: (() -> Search)? = null
+    private val undo = mutableListOf<List<LetterRule>>()
+    private val redo = mutableListOf<List<LetterRule>>()
+    private var previous=rules.toList()
     private val bar = parent.row()
     private val size = bar.field("Word size", rules.size.takeIf { it > 0 }?.toString().orEmpty(), true)
     private val create = bar.action("Set size", true) { resize() }
     private val suggestions = parent.row()
-    private val help = parent.label("Tap a number to add rules, insert a position or remove it.",14,R.color.muted)
+    private val controls=parent.row()
+    private val help = controls.label("Tap a square to set its letters.",14,R.color.muted).apply {
+        layoutParams=LinearLayout.LayoutParams(0,-2,2.5f)
+    }
+    private val back=controls.action("Undo") { restore(undo,redo) }
+    private val forward=controls.action("Redo") { restore(redo,undo) }
+    private var shown=true
+    fun show(visible:Boolean) {
+        shown=visible
+        bar.isVisible=visible
+        grid.isVisible=visible
+        controls.isVisible=visible && (configured || undo.isNotEmpty() || redo.isNotEmpty())
+        suggestions.isVisible=visible && !configured
+    }
+    fun setLength(n:Int) { size.setText(n.toString()); resize() }
+    fun focusSize() { size.requestFocus() }
+    private fun restore(from:MutableList<List<LetterRule>>, to:MutableList<List<LetterRule>>) {
+        if(from.isEmpty()) return
+        to.add(snapshot())
+        rules.clear()
+        rules.addAll(from.removeAt(from.lastIndex))
+        commit(false)
+    }
+    fun matches(search:Search,counts:Array<IntArray>?) {
+        if (search.text!=pattern() || !configured) return
+        val best=counts?.indices?.filter { counts[it].count { n->n>0 }>1 }
+            ?.minByOrNull { counts[it].sumOf { n-> n.toLong()*n } }
+        help.text= if (best==null) "Tap a square to set its letters." else
+            "Try square "+(best+1)+" to narrow results."
+        rules.indices.forEach { i ->
+            val button=grid.findViewWithTag<MaterialButton>("slot$i")
+            button?.strokeWidth=context.dp(if(i==best) 3 else 1)
+            button?.strokeColor=android.content.res.ColorStateList.valueOf(if (i==best) context.accent else context.getColor(R.color.line))
+        }
+    }
     private val grid = context.column()
     private var updating = false
     val configured get() = rules.isNotEmpty()
@@ -50,8 +90,8 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
 
     fun resize(): Boolean {
         val n = size.text.toString().trim().toIntOrNull()
-        if (n == null || n !in 1..32) {
-            size.error = "Choose 1 to 32 letters."
+        if (n == null || n !in 1..MAX_LETTERS) {
+            size.error = "Choose 1 to $MAX_LETTERS letters."
             size.requestFocus()
             return false
         }
@@ -65,7 +105,14 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         return true
     }
 
-    private fun commit() {
+    private fun commit(record:Boolean=true) {
+        if(record && previous!=rules) {
+            if(undo.size==50) undo.removeAt(0)
+            undo.add(previous)
+            redo.clear()
+        }
+        previous=snapshot()
+        if (preview==null && context.motion) parent.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         parent.flowChange()
         updating = true
         size.setText(if (configured) rules.size.toString() else "")
@@ -76,7 +123,10 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
 
     private fun render() {
         suggestions.isVisible = !configured
-        help.isVisible = configured
+        show(shown)
+        help.text="Tap a square to set its letters."
+        back.isEnabled=undo.isNotEmpty()
+        forward.isEnabled=redo.isNotEmpty()
         create.isEnabled = !valid
         grid.removeAllViews()
         if (!configured) return
@@ -143,8 +193,8 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
             if (dialog != null) dialog.dismiss() else preview?.invoke(null)
         }
         val insert = fields.row()
-        insert.action("Insert before") { applyRule(index) }.isEnabled = rules.size < 32
-        insert.action("Insert after") { applyRule(index+1) }.isEnabled = rules.size < 32
+        insert.action("Insert before") { applyRule(index) }.isEnabled = rules.size < MAX_LETTERS
+        insert.action("Insert after") { applyRule(index+1) }.isEnabled = rules.size < MAX_LETTERS
         fields.action("Remove this position") {
             rules.removeAt(index)
             commit()
@@ -157,6 +207,57 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
             card.addView(fields)
             preview?.invoke(card)
         } else {
+            val picker=fields.action("Show possible letters") {}
+            val host=context as? Letterly
+            var job:kotlinx.coroutines.Job?=null
+            picker.setOnClickListener {
+                val current=query?.invoke() ?: return@setOnClickListener
+                if(host==null) return@setOnClickListener
+                val mask=snapshot().toMutableList().apply { set(index,LetterRule()) }
+                val basic=current.copy(text=mask.joinToString("") { it.token() },positions=mask)
+                picker.isEnabled=false
+                picker.text="Counting matches…"
+                job=host.lifecycleScope.launch {
+                    try {
+                        val counts=host.vm.words.distribution(basic)[index]
+                        picker.text="Letter counts for square "+(index+1)
+                        fields.label("Counts use all your other rules. Tap a letter to toggle it in the selected field.",14,R.color.muted)
+                        var target:android.widget.EditText=yes
+                        val modes=fields.row()
+                        val include=modes.action("Include") { target=yes }
+                        val exclude=modes.action("Exclude") { target=no }
+                        fun select(input:android.widget.EditText) {
+                            target=input
+                            include.isEnabled=target!==yes
+                            exclude.isEnabled=target!==no
+                        }
+                        include.setOnClickListener { select(yes) }
+                        exclude.setOnClickListener { select(no) }
+                        select(yes)
+                        val group=com.google.android.material.chip.ChipGroup(context)
+                        fields.addView(group)
+                        for(i in counts.indices.sortedByDescending { counts[it] }) {
+                            val letter=('a'+i).toString()
+                            group.addView(com.google.android.material.chip.Chip(context).apply {
+                                text=letter.uppercase()+" · "+counts[i]
+                                isEnabled=counts[i]>0
+                                setOnClickListener {
+                                    fun read(input:android.widget.EditText) = input.text.toString().lowercase()
+                                        .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+                                    val set=read(target)
+                                    if (!set.remove(letter)) set.add(letter)
+                                    val other=if(target===yes) no else yes
+                                    other.setText((read(other)-letter).joinToString(","))
+                                    target.setText(set.joinToString(","))
+                                }
+                            })
+                        }
+                        picker.post { (fields.parent as? ScrollView)?.smoothScrollTo(0,picker.top) }
+                    } catch (e:kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e:Exception) { picker.text="Check filters and try again"; picker.isEnabled=true }
+                }
+            }
+            dialog.setOnDismissListener { job?.cancel() }
             dialog.show()
             dialog.getButton(-1).setOnClickListener { applyRule() }
         }

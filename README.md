@@ -2,122 +2,126 @@
 <h1 align="center">Letterly</h1>
 <p align="center">An offline English word finder for Android</p>
 <p align="center">
-  <strong><a href="https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.0.0/Letterly-3.0.0.apk">Download Letterly 3.0.0</a></strong><br>
-  Android 6.0 or later · 167.5 MB APK
+  <strong><a href="https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk">Download Letterly 3.1.0</a></strong><br>
+  Android 6.0 or later · 175.3 MB APK
 </p>
 
-Five letters. Starts with **C**, ends in **E**, and there's an **A** in the middle. Enter the letters you know and Letterly will show you every match in its dictionary. Tap a word to see what it means.
+Five letters, a **C** at the start, an **A** in the middle and an **E** at the end. Was it *chase*, *crane* or *crave*? Enter the three letters you know and browse all 28 matches.
 
-Letterly searches 779,630 English spellings on your phone. Searches, bookmarks and exports are free. You can use the app in airplane mode without an account or ads.
+Letterly searches **780,508 A–Z spellings** for puzzles. Dictionary also covers names, accented words, contractions and phrases, bringing the total to **1,391,078 spellings**. This edition works in airplane mode and includes unlimited searches, saves and exports. No account, ads or purchases.
 
-[Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [Release notes](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.0.0)
+[Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [What’s new in 3.1.0](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.1.0)
 
 ## Download and install
 
-1. [Download the APK](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.0.0/Letterly-3.0.0.apk) on your Android phone. The [SHA-256 checksum](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.0.0/Letterly-3.0.0.apk.sha256) is available if you want to verify the file.
-2. Open **Letterly-3.0.0.apk** in Downloads and tap **Install**. If Android asks, allow installs from your browser or file manager. You can switch that permission off afterward.
-3. Open **Letterly**. The app needs about **245 MB** of extra space to unpack the included dictionary on first launch.
+1. [Download Letterly-3.1.0.apk](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk) on your Android phone. You can [check the file’s SHA-256](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk.sha256) before installing.
+2. Open the APK in **Downloads**. Tap **Update** if you installed Letterly 3.0.0 from GitHub, or **Install** for a new copy. If prompted, allow installations from that browser or file manager. You can switch the permission off afterward.
+3. Leave at least **321 MB free after installation**. Open Letterly and let it unpack the dictionary. No second download is needed.
 
 <details>
-<summary>First launch and installation help</summary>
+<summary>First launch, updates and installation help</summary>
 
-<p align="center"><a href="docs/guide/loading.png"><img src="docs/guide/loading.png" width="200" alt="First launch showing the dictionary 25 percent unpacked"></a></p>
+<img src="docs/guide/loading.png" width="225" alt="Letterly preparing its bundled dictionary with a progress ring">
 
-The percentage shows how much of the dictionary is ready. If setup stops, check your phone’s free space and tap **Retry**.
+If setup stops, free up space and tap **Retry**. Letterly can rebuild a damaged dictionary from the APK. It stores your personal entries and notes separately.
 
-**Already have Letterly 2?** Version 3 installs alongside it. Each version keeps its own data.
+**Updating from GitHub 3.0.0?** Install over the previous version to keep your data. Letterly 2 uses a different app ID and keeps its own data.
 
-**Android says the app conflicts with an existing package?** A test copy of Letterly 3 may use a different signature. Keep that copy if you need its saved words and searches. Uninstalling it erases them.
+**Android reports a package conflict?** A test build may use a different signature. Keep that copy if you need its saved words. Uninstalling or clearing app storage erases local data.
 
 </details>
 
 ## Visual walkthrough
 
-| I want to… | Open |
+| I want to… | Start here |
 | --- | --- |
-| Fill gaps in a word | [Pattern](#try-a-five-letter-pattern) · [Position rules](#allow-or-rule-out-several-letters) · [Change the length](#change-the-word-length) |
-| Narrow a long list | [Filters](#more-filters) · [Wildcards](#flexible-patterns) · [Resize results](#work-with-results) |
+| Fill the gaps in a word | [Numbered squares](#try-a-five-letter-pattern) · [Position rules](#allow-or-rule-out-several-letters) · [Change the length](#change-the-word-length) |
+| Narrow a list | [Scroll and filter](#work-with-results) · [More filters](#more-filters) · [Wildcards](#flexible-patterns) |
 | Rearrange letters | [Anagram](#anagram) |
-| Check a meaning | [Dictionary](#dictionary-and-word-cards) · [Synonyms and antonyms](#synonyms-and-antonyms) |
-| Find words by sound | [Rhymes and homophones](#rhymes-and-homophones) · [Sound-alike and consonants](#sound-alike-and-consonants) |
-| Keep a word or a list | [Save and export](#save-and-export) · [Saved and history](#saved-and-history) |
-| Make Letterly easier to read | [Colors, fonts and motion](#settings-and-appearance) |
-| Get help | [Guided tours](#guided-tours) · [No results](#when-nothing-matches) · [Help and licenses](#help-and-licenses) |
+| Check a spelling or meaning | [Dictionary and word cards](#dictionary-and-word-cards) · [Examples and origins](#examples-and-origins) |
+| Add an entry | [My words](#my-words) |
+| Find a related word | [Synonyms and antonyms](#synonyms-and-antonyms) · [Rhymes and homophones](#rhymes-and-homophones) · [Sound-alike and consonants](#sound-alike-and-consonants) |
+| Keep a list or study words | [Save and export](#save-and-export) · [Collections](#collections) · [Saved and history](#saved-and-history) · [Flashcards and daily word](#flashcards-and-daily-word) |
+| Customize the app | [Colors, fonts and motion](#settings-and-appearance) · [Guided tours](#guided-tours) · [Help and licenses](#help-and-licenses) |
 
-Tap any screenshot to enlarge it. The red numbers match the instructions below each image.
+[<img src="docs/guide/navigate.png" width="550" alt="Letterly header with the tab strip, Tour and Settings marked">](docs/guide/navigate.png)
 
-<p align="center"><a href="docs/guide/navigate.png"><img src="docs/guide/navigate.png" width="500" alt="Letterly header with tabs, Tour and the settings gear"></a></p>
-
-① Tap a tab or swipe across the page. Scroll the tab bar to see all ten sections.<br>
-② Tap **Tour** for a demonstration of the current section.<br>
-③ Tap the **gear** to change the appearance or open help.
+① Swipe across a page to change sections, or scroll the tab strip and tap a name. ② Start a **Tour** of the current section. ③ Open the **gear** for Settings. Tap any screenshot below to enlarge it.
 
 ## Try a five-letter pattern
 
-Open **Pattern** and try `C _ A _ E`. Leave the two unknown letters blank.
+Open **Pattern**. Try `C _ A _ E` and leave the two unknown positions blank.
 
 | Choose a length | Pick the known positions |
 | --- | --- |
-| [<img src="docs/guide/start.png" width="350" alt="Enter a word size or tap a quick size from four to eight">](docs/guide/start.png) | [<img src="docs/guide/boxes.png" width="350" alt="Empty squares with positions one, three and five highlighted">](docs/guide/boxes.png) |
-| ① Enter `5` in **Word size**. You can search for 1–32 letters.<br>② Tap **Set size**.<br>③ For lengths 4–8, tap a shortcut instead. | ① Tap square **1** for C.<br>② Use square **3** for A.<br>③ Use square **5** for E.<br>④ Once all three are set, tap **Find words**. |
+| [<img src="docs/guide/start.png" width="340" alt="Choose a length">](docs/guide/start.png) | [<img src="docs/guide/boxes.png" width="340" alt="Pick the known positions">](docs/guide/boxes.png) |
+| ① Type `5` in **Word size**. ② Tap **Set size**. ③ For lengths 4–8, tap a shortcut instead. The grid supports 1–256 letters. | ① Start with square **1**. ② Use **3** for A. ③ Use **5** for E. ④ Once the three rules are set, tap **Find words**. |
 
-| Set a letter | Explore all 27 matches |
+| Set one letter | Read the results |
 | --- | --- |
-| [<img src="docs/guide/single.png" width="350" alt="Include C at position one and apply the rule">](docs/guide/single.png) | [<img src="docs/guide/pattern.png" width="350" alt="C, A and E set on the grid above 27 results">](docs/guide/pattern.png) |
-| ① Enter `c` in **Include letters**. Leave the other field blank.<br>② Tap **Apply**. Repeat with `a` and `e` in their squares. | ① Check the grid for **+C**, **+A** and **+E**.<br>② After the first search, edits refresh the list as you go.<br>③ Tap **More filters** to [narrow the list to four](#more-filters).<br>④ Drag the handle up for more room.<br>⑤ Tap **cease** to read its meanings. |
+| [<img src="docs/guide/single.png" width="340" alt="Set one letter">](docs/guide/single.png) | [<img src="docs/guide/pattern.png" width="340" alt="Read the results">](docs/guide/pattern.png) |
+| ① Type `c` in **Include letters**. Leave the other field empty. ② Tap **Apply**. Repeat with `a` and `e` in their squares. | ① Check the three rules. The outlined square suggests where to narrow the list. ② Run the search. ③ Open **More filters**. ④ Resize with the handle. ⑤ Tap *cease* for its meanings. |
 
 ### Allow or rule out several letters
 
-If the first letter could be C or S, you can search for both at once. A rule affects only the square you tapped.
-
-| Allow C or S | Keep B and D out of position 2 |
+| Allow C or S at position 1 | Resolve conflicting rules |
 | --- | --- |
-| [<img src="docs/guide/position.png" width="350" alt="Two comma-separated letters in each field">](docs/guide/position.png) | [<img src="docs/guide/excluded.png" width="350" alt="Exclude B and D at position two">](docs/guide/excluded.png) |
-| ① Enter `c,s` in **Include letters**.<br>② **Exclude letters** is optional. The example shows how to enter two exclusions, `b,d`.<br>③ Tap **Apply**. The square shows `+2 -2` when both lists contain two letters. | ① Open square **2**. Leave Include blank and enter `b,d` in **Exclude letters**.<br>② Tap **Apply**. To remove the restriction later, clear both fields and apply again. |
+| [<img src="docs/guide/position.png" width="340" alt="Allow C or S at position 1">](docs/guide/position.png) | [<img src="docs/guide/conflict.png" width="340" alt="Resolve conflicting rules">](docs/guide/conflict.png) |
+| ① Enter `c,s` to accept either letter. ② Use **Exclude letters** for letters that cannot occupy this square. You can leave either field blank. ③ Tap **Apply**. | ① This square allows C or S. ② It also excludes S. Remove S from one field before applying. Letterly flags combinations that cannot work. |
+
+| Check an unknown position | Use counts to narrow the list |
+| --- | --- |
+| [<img src="docs/guide/picker.png" width="340" alt="Check an unknown position">](docs/guide/picker.png) | [<img src="docs/guide/possible.png" width="340" alt="Use counts to narrow the list">](docs/guide/possible.png) |
+| ① After a search, open square 2 and tap **Show possible letters**. The counts use your rules for the other squares. | ① Pick **Include** or ② **Exclude**. ③ R works in 10 of the 28 matches. Tap R to toggle it and **Apply** to update the search. |
 
 ### Change the word length
 
-Suppose you missed a letter between the first two squares. Tap square **2** and choose **Insert before**. The other rules move with their letters.
-
-| Edit the grid | After inserting a blank |
+| Insert or remove a square | Undo a rule |
 | --- | --- |
-| [<img src="docs/guide/insert.png" width="350" alt="Position dialog with the two insert commands, removal and Cancel">](docs/guide/insert.png) | [<img src="docs/guide/shift.png" width="350" alt="After inserting a blank, the B and D exclusion is in position three">](docs/guide/shift.png) |
-| ① **Insert before** adds a blank on the left.<br>② **Insert after** adds one on the right.<br>③ **Remove this position** deletes the square and its rule.<br>④ **Cancel** keeps the grid as it was. | ① Square **1** keeps its rules.<br>② The new blank is in position **2**.<br>③ The B and D exclusion moves to **3**. |
+| [<img src="docs/guide/insert.png" width="340" alt="Insert or remove a square">](docs/guide/insert.png) | [<img src="docs/guide/undo.png" width="340" alt="Undo a rule">](docs/guide/undo.png) |
+| ① **Insert before** adds a blank on the left. ② **Insert after** adds one on the right. ③ **Remove this position** deletes the square and its rule. ④ **Cancel** leaves it alone. | ① Undo the last change. ② Redo it if needed. ③ This square now requires R. ④ The count reflects the new rule. |
 
-| After removing the blank | If a rule won’t apply |
-| --- | --- |
-| [<img src="docs/guide/removed.png" width="350" alt="The grid is back to five squares with the rules in positions one and two">](docs/guide/removed.png) | [<img src="docs/guide/conflict.png" width="350" alt="The letter S is both included and excluded and the editor flags the conflict">](docs/guide/conflict.png) |
-| ① Tap the blank and choose **Remove this position**. The first square stays in place.<br>② The exclusion moves back to **2**. | ① The first field allows C and S.<br>② The second field also excludes S.<br>③ Remove S from one field, then tap **Apply**. |
+| Keep your rules when the length changes |
+| --- |
+| [<img src="docs/guide/shift.png" width="340" alt="Keep your rules when the length changes">](docs/guide/shift.png) |
+| ① C stays in the first square. ② Inserting before position 2 adds a blank. ③ R moves to position 3. Remove the blank to move R back. |
 
 ### Work with results
 
-| Resize the panels | Scroll through matches |
+**Find words** and **Look up** move with the divider. Scroll the controls and matches independently. Once you’ve run a pattern, editing a square refreshes the results.
+
+| Resize the two areas | Search within the matches |
 | --- | --- |
-| [<img src="docs/guide/results.png" width="350" alt="Save and Export on the results panel">](docs/guide/results.png) | [<img src="docs/guide/expanded.png" width="350" alt="Drag the divider upward to see more of the 27 matches">](docs/guide/expanded.png) |
-| ① Drag up for more words or down for more controls. Tap the handle to cycle through three sizes.<br>② **Save** keeps the search and its rules.<br>③ **Export** writes the full list to a text file.<br>④ Tap any word to open its card. | ① Scroll the editor and results independently.<br>② Tap **chase**, or keep scrolling for more words. There are no page buttons. |
+| [<img src="docs/guide/results.png" width="340" alt="Resize the two areas">](docs/guide/results.png) | [<img src="docs/guide/refine.png" width="340" alt="Search within the matches">](docs/guide/refine.png) |
+| ① Drag the handle up or down. Tap it to cycle through three sizes. ② Save the search. ③ Export its matches. ④ Open a word. | Tap **Filter list** under the count. ① Enter letters, such as `ra`. ② Tap **Filter**. ③ Use **Show all** to remove that extra filter. |
+
+| Jump down the list | Return to the top |
+| --- | --- |
+| [<img src="docs/guide/down.png" width="340" alt="Jump down the list">](docs/guide/down.png) | [<img src="docs/guide/up.png" width="340" alt="Return to the top">](docs/guide/up.png) |
+| Leave all five squares open to get 22,824 matches. ① Tap or drag the edge bar. ② Scroll down and tap the double chevron to reach the last word. | ① Scroll up to reveal the upward shortcut. Tap it to jump to the first result. ② The count and **Filter list** stay above the words. |
 
 ## More filters
 
-Return to `C _ A _ E`. Tap **More filters** below **Find words**. Drag the handle down and scroll through the filters. With the settings below, the 27 matches narrow to **crane**, **crape**, **crate** and **crave**.
+Return to `C _ A _ E`. Open **More filters** at the top. Leave the vocabulary on **All** and the part of speech on **Any** for this example.
 
-| Letters and sequences | Counts and repeats |
+| Letters and sequences | Repeats and vowel count |
 | --- | --- |
-| [<img src="docs/guide/letters.png" width="350" alt="Letter filters filled with ra, xz, c, e and ra">](docs/guide/letters.png) | [<img src="docs/guide/counts.png" width="350" alt="Exact counts e1,a1, two vowels and no repeated letters">](docs/guide/counts.png) |
-| ① **Hide filters** folds the panel without clearing your choices.<br>② **Must contain** `ra` requires R and A anywhere. Enter `ee` for at least two Es.<br>③ **Exclude everywhere** `xz` rules out X and Z in every position.<br>④ **Starts with** `c` fixes the first letter.<br>⑤ **Ends with** `e` fixes the last one.<br>⑥ **Contains sequence** `ra` keeps R directly before A. | ① **Exact counts** `e1,a1` means one E and one A. For exactly two Es and one T, use `e2,t1`.<br>② **Vowel count** takes a number from 0 to 32. Enter `2` for *crane* (A and E). Only A, E, I, O and U count. Leave blank to allow any number.<br>③ **No repeated letters** limits each letter to one use. Turn it off for rules like `e2`. |
+| [<img src="docs/guide/letters.png" width="340" alt="Letters and sequences">](docs/guide/letters.png) | [<img src="docs/guide/counts.png" width="340" alt="Repeats and vowel count">](docs/guide/counts.png) |
+| ① Fold the filters without resetting them. ② Require `ra` anywhere or `ee` for at least two Es. ③ Exclude `xz` everywhere. ④ Start with `c`. ⑤ End with `e`. ⑥ Require the consecutive letters `ra`. | ① Use `2,4` for equal letters in those positions. Separate groups with `/`. Leave this blank here. ② `e1,a1` means exactly one E and one A. ③ Enter `2` for two vowels. Only A, E, I, O and U count. ④ Rule out repeated letters. |
 
-| Vocabulary and order | Check the four matches |
+| Choose vocabulary and order | Check your eight matches |
 | --- | --- |
-| [<img src="docs/guide/order.png" width="350" alt="Common vocabulary and Noun selected with alphabetical sorting enabled">](docs/guide/order.png) | [<img src="docs/guide/narrow.png" width="350" alt="Four matches remain, including crane and crape">](docs/guide/narrow.png) |
-| ① Choose **Common** for the regular US and UK lists. **Extended** adds larger spelling lists. **All** includes Wiktionary entries too.<br>② Select **Noun**. Choose **Any** to include words without a grammar label.<br>③ Check **Sort A to Z**. By default, Letterly puts common spellings first and alphabetizes each group.<br>④ Leave variable length off for this puzzle. | ① Tap **Apply filters**, then drag up to see the list.<br>② Open **crane**. It has RA together, exactly two vowels and no repeated letters. |
+| [<img src="docs/guide/order.png" width="340" alt="Choose vocabulary and order">](docs/guide/order.png) | [<img src="docs/guide/narrow.png" width="340" alt="Check your eight matches">](docs/guide/narrow.png) |
+| ① **Common** uses regular US and UK lists. **Extended** adds larger lists. **All** also includes Wiktionary. ② A grammar filter skips unlabeled words. ③ Sort alphabetically or keep frequent words first. ④ Switch to variable length. ⑤ Use a preset. | ① Tap **Find words**. ② The count drops from 28 to eight. ③ *Crane* has RA together, two vowels and no repeated letters. |
+
+**Crossword** selects all vocabulary. **5-letter puzzle** sets five squares and common vocabulary. Other rules stay active. Use **Clear all** first for a fresh puzzle.
 
 ### Flexible patterns
 
-Unsure how long the word is? Set a starting size, open **More filters** and switch to a typed pattern. While this option is on, the typed pattern replaces the squares.
-
-| Find words of more than one length |
+| Search across lengths |
 | --- |
-| [<img src="docs/guide/flex.png" width="350" alt="Flexible pattern c?*e with minimum 4 and maximum 8">](docs/guide/flex.png) |
-| ① Check **Use a variable length instead of squares**.<br>② Enter `c?*e`. Use at most one star.<br>③ Set **Min length** to `4` and **Max length** to `8`. Leave both blank for the full 1–32 range.<br>④ Tap **Apply filters**.<br>⑤ Tap **Clear all** to start over. |
+| [<img src="docs/guide/flex.png" width="340" alt="Search across lengths">](docs/guide/flex.png) |
+| ① Switch to a typed pattern. ② Enter `c?*e`. ③ Set the length range to 4–8 or leave it open for 1–256. ④ Tap **Find words**. Turn variable length off to return to squares. |
 
 | Symbol | Meaning | Example |
 | --- | --- | --- |
@@ -128,93 +132,120 @@ Unsure how long the word is? Set a starting size, open **More filters** and swit
 
 ## Anagram
 
-| Use every letter | Use a blank or fewer tiles |
+| Use every tile | Use blanks and shorter words |
 | --- | --- |
-| [<img src="docs/guide/anagram.png" width="350" alt="The six letters in listen produce seven words including silent">](docs/guide/anagram.png) | [<img src="docs/guide/blank.png" width="350" alt="Anagram entry liste? with shorter words enabled">](docs/guide/blank.png) |
-| ① Type `listen`. Leave **Include shorter words** off.<br>② Tap **Find words**. Each tile is used once. The original word can appear too.<br>③ Tap **silent** to read the entry. | ① Type `liste?`. The question mark represents one blank tile.<br>② Check **Include shorter words** to allow unused tiles.<br>③ Open **More filters** for length limits, required letters and counts. Tap **Apply filters** when ready. |
+| [<img src="docs/guide/anagram.png" width="340" alt="Use every tile">](docs/guide/anagram.png) | [<img src="docs/guide/blank.png" width="340" alt="Use blanks and shorter words">](docs/guide/blank.png) |
+| ① Type `listen`. ② Tap **Find words**. Each tile must be used once. ③ Open *silent* to read its entry. | ① Replace a letter with `?` for one blank tile. ② Allow unused tiles with **Include shorter words**. ③ Use **More filters** to set lengths and other rules. |
 
 ## Dictionary and word cards
 
-Look up a single English word using A–Z. Tap a result in any tab to open its card.
+Try *New York*, *mother-in-law*, *don’t*, *café* or *ice cream*. Dictionary checks the exact spelling first, then tries alternatives. Pattern and sound searches use A–Z.
 
-| Look up a word | Read and bookmark |
+| Complete a spelling | Check a misspelling |
 | --- | --- |
-| [<img src="docs/guide/dictionary.png" width="350" alt="Exact dictionary lookup for listen with one matching entry">](docs/guide/dictionary.png) | [<img src="docs/guide/card.png" width="350" alt="The verb listen with pronunciation, two definitions, examples and bookmark controls">](docs/guide/card.png) |
-| ① Enter `listen`.<br>② Tap **Look up** or the keyboard search action.<br>③ Tap **listen** to open the entry. | ① Check the part of speech. A word may have several.<br>② Read the pronunciation in phonetic notation.<br>③ Read the numbered meanings.<br>④ See the example sentence for this sense.<br>⑤ Tap **Save word** to bookmark it.<br>⑥ Tap **Close** to return to the same list. |
+| [<img src="docs/guide/suggest.png" width="340" alt="Complete a spelling">](docs/guide/suggest.png) | [<img src="docs/guide/correct.png" width="340" alt="Check a misspelling">](docs/guide/correct.png) |
+| ① Start typing `germinat`. ② Tap *germinate* in Suggestions to look it up. | ① Type `germniate`. ② Tap **Look up**. ③ Choose the intended spelling when Letterly offers a correction. |
 
-| Scroll down for word relationships | Keep scrolling for language notes |
+| Open an entry | Read the meanings |
 | --- | --- |
-| [<img src="docs/guide/links.png" width="350" alt="Forms, synonyms, antonyms, related words and the Unsave button">](docs/guide/links.png) | [<img src="docs/guide/origin.png" width="350" alt="Bengali translation and word origin in the entry for listen">](docs/guide/origin.png) |
-| ① **Other forms** shows spellings such as *listened* and *listening*.<br>② Read the **Synonyms**.<br>③ Check the **Antonyms**.<br>④ Explore **Related words**.<br>⑤ **Unsave** removes the bookmark. | ① **বাংলা** shows a Bengali translation when available.<br>② **Word origin** gives the available etymology. Scroll to the bottom for attribution. |
+| [<img src="docs/guide/dictionary.png" width="340" alt="Open an entry">](docs/guide/dictionary.png) | [<img src="docs/guide/card.png" width="340" alt="Read the meanings">](docs/guide/card.png) |
+| ① Enter a word. ② Tap **Look up** or the keyboard search key. ③ Tap the word in the results to open its card. | ① Choose **Meanings**. ② Read a definition and its example where available. Tap a grammatical heading to fold it. ③ Bookmark the word. ④ Open **Tools** to listen, copy, share or organize it. |
 
-<details>
-<summary>Why does a plural point to another word?</summary>
-
-| Find the base form |
-| --- |
-| [<img src="docs/guide/forms.png" width="350" alt="The entry for books points to book as its base word">](docs/guide/forms.png) |
-| ① Look up `books` and scroll to **Base word**. For the main entry, type `book` in Dictionary. |
-
-</details>
-
-### When nothing matches
-
-Dictionary searches for an exact spelling. Try a different spelling or use **Pattern** if you only know some letters. For a pattern with no matches, remove a restriction or try **All vocabulary**.
-
-| No match for abcxyz | Try a known spelling |
+| Explore related forms | Follow a base word |
 | --- | --- |
-| [<img src="docs/guide/retry.png" width="350" alt="Exact lookup for abcxyz with no matches">](docs/guide/retry.png) | [<img src="docs/guide/found.png" width="350" alt="Corrected spelling listen returns one result">](docs/guide/found.png) |
-| ① Edit the word directly.<br>② **Clear** resets this tab. Pattern and Anagram have a **Clear all** button.<br>③ Drag the handle down for more room. | ① Enter `listen`.<br>② Tap **Look up**.<br>③ Tap **listen** to read its entry. |
+| [<img src="docs/guide/links.png" width="340" alt="Explore related forms">](docs/guide/links.png) | [<img src="docs/guide/forms.png" width="340" alt="Follow a base word">](docs/guide/forms.png) |
+| ① Choose **Related**. Tap a form such as *germinating* to visit its card. Tap **Back** to retrace your steps. | ① Look up *books* and choose **Related**. ② Tap *book* under the relevant meaning. The same base form can apply to a noun and a verb. |
 
-Some spellings have no definition. The dictionary includes 777,223 word cards, 1,005,057 meanings and 52,196 examples. Pronunciations, sentences and translations vary by entry. Searches accept single words without spaces, punctuation or accents.
+### Examples and origins
+
+Some spellings have no definition, pronunciation, origin or published example. A sentence under a definition illustrates that sense. **In a sentence** shows the spelling in context and may use a different sense. Tap the credit for its source.
+
+| Read beyond the definitions | Read the origin |
+| --- | --- |
+| [<img src="docs/guide/note.png" width="340" alt="Read beyond the definitions">](docs/guide/note.png) | [<img src="docs/guide/origin.png" width="340" alt="Read the origin">](docs/guide/origin.png) |
+| ① Add a personal example. ② Open **Word origin** to see the available history. | ① Check which numbered meanings the origin covers. Tap **Hide word origin** to fold it. |
+
+| Keep a personal sentence | Check a pattern match |
+| --- | --- |
+| [<img src="docs/guide/sentence.png" width="340" alt="Keep a personal sentence">](docs/guide/sentence.png) | [<img src="docs/guide/why.png" width="340" alt="Check a pattern match">](docs/guide/why.png) |
+| ① Write a sentence. ② Tap **Save**. Use **Edit my example** to change it or clear the field and save to remove it. | Open *chase* from the pattern results. Tap **Why this matches** to see the letters required at positions 1, 3 and 5. |
+
+## My words
+
+Keep a family expression, a term from work or a word you invented. The example below uses *moonquill*, a fictional pen. Your entries stay on this device. Personal words made up of A–Z letters also appear in **All vocabulary** searches.
+
+| When nothing matches | Write a definition |
+| --- | --- |
+| [<img src="docs/guide/missing.png" width="340" alt="When nothing matches">](docs/guide/missing.png) | [<img src="docs/guide/add.png" width="340" alt="Write a definition">](docs/guide/add.png) |
+| ① Look up the spelling. ② If the dictionary has no entry, choose **Add word**. You can also start in **My words**. | ① Enter the word or phrase. ② Supply a definition. ③ Add an optional example. ④ Save the entry. |
+
+| Add detail to a meaning | Record the word’s history |
+| --- | --- |
+| [<img src="docs/guide/more.png" width="340" alt="Add detail to a meaning">](docs/guide/more.png) | [<img src="docs/guide/details.png" width="340" alt="Record the word’s history">](docs/guide/details.png) |
+| ① Open **More details**. ② Use **Add another meaning** for a different sense. | ① Add pronunciations in IPA. ② List other forms. ③ Enter the origin if known. Separate list items with commas. |
+
+| Connect your entries | Find, edit or remove a word |
+| --- | --- |
+| [<img src="docs/guide/extra.png" width="340" alt="Connect your entries">](docs/guide/extra.png) | [<img src="docs/guide/mine.png" width="340" alt="Find, edit or remove a word">](docs/guide/mine.png) |
+| Fill in base words, synonyms, antonyms or related words for this sense. ① Add a meaning if needed. ② Save. | ① Add a new entry. ② Filter your list. ③ Tap the word for its card. ④ Edit with the pencil. ⑤ Tap the bin and confirm to delete. |
 
 ## Synonyms and antonyms
 
-Is *good* the right word for your sentence? Look up alternatives and opposites, then tap a result to check which meaning fits.
-
-| Synonyms | Antonyms |
+| Find a similar meaning | Check an opposite |
 | --- | --- |
-| [<img src="docs/guide/synonym.png" width="350" alt="The Synonyms tab shows acceptable among twenty results for good">](docs/guide/synonym.png) | [<img src="docs/guide/antonym.png" width="350" alt="The Antonyms tab shows bad among nineteen results for good">](docs/guide/antonym.png) |
-| ① Enter `good`.<br>② Tap **Find words**.<br>③ Open **acceptable**. It might suit a passing grade better than a glowing review. | ① Enter `good` in Antonyms.<br>② Tap **Find words**.<br>③ Open **bad** to check the opposite meaning. |
+| [<img src="docs/guide/synonym.png" width="340" alt="Find a similar meaning">](docs/guide/synonym.png) | [<img src="docs/guide/antonym.png" width="340" alt="Check an opposite">](docs/guide/antonym.png) |
+| ① Enter `happy`. ② Find words. ③ Tap *content* to see whether the meaning fits your sentence. | ① Enter `hot`. ② Find words. ③ Check a candidate’s meaning. For temperature, try *cold*. A different sense can have a different opposite. |
 
 ## Rhymes and homophones
 
-The four sound searches use American English pronunciations from CMUdict. A word can match on any of its listed pronunciations. Words without pronunciation data won’t appear in these searches.
-
-| Rhymes | Homophones |
+| Find a rhyme | Same sounds, different spelling |
 | --- | --- |
-| [<img src="docs/guide/rhyme.png" width="350" alt="Light returns alight in the Rhymes tab">](docs/guide/rhyme.png) | [<img src="docs/guide/homophone.png" width="350" alt="Sea returns see among other spellings">](docs/guide/homophone.png) |
-| ① Enter `light`.<br>② Tap **Find words** to match sounds from the last stressed vowel onward.<br>③ Open **alight**. It shares the ending sound. | ① Enter `sea`.<br>② Tap **Find words** for the same sounds in order, ignoring stress.<br>③ Open **see**. Its spelling and meaning differ. |
+| [<img src="docs/guide/rhyme.png" width="340" alt="Find a rhyme">](docs/guide/rhyme.png) | [<img src="docs/guide/homophone.png" width="340" alt="Same sounds, different spelling">](docs/guide/homophone.png) |
+| ① Type `light`. ② Find words sharing the sounds from the last stressed vowel onward. ③ Open *right*. | ① Type `flower`. ② Find words with the same pronunciation, ignoring stress. ③ Open *flour*. |
 
 ## Sound-alike and consonants
 
-| Sound-alike | Consonants |
+These searches use the American English pronunciations in CMUdict. For words with multiple pronunciations, any listed pronunciation can match.
+
+| Change one sound | Keep consonant sounds in order |
 | --- | --- |
-| [<img src="docs/guide/sound.png" width="350" alt="Cat returns bat as a single-sound substitution">](docs/guide/sound.png) | [<img src="docs/guide/consonant.png" width="350" alt="Rat returns arty because the consonant sounds stay in order">](docs/guide/consonant.png) |
-| ① Enter `cat`.<br>② Tap **Find words** to replace exactly one spoken sound.<br>③ Open **bat**. Only the initial sound changed. | ① Enter `rat`.<br>② Tap **Find words** to ignore vowels and compare consonants in order.<br>③ Open **arty**. The vowel sounds differ, but both words have **R** followed by **T**. The Y in *arty* makes a vowel sound. |
+| [<img src="docs/guide/sound.png" width="340" alt="Change one sound">](docs/guide/sound.png) | [<img src="docs/guide/consonant.png" width="340" alt="Keep consonant sounds in order">](docs/guide/consonant.png) |
+| ① Type `cat`. ② Find words differing by one spoken sound. ③ *That* starts with a different sound, even though it uses two letters to write it. | ① Type `rat`. ② Find words that keep R then T while ignoring vowels. ③ *Right* qualifies. So does *arty*, whose final Y sounds like a vowel. |
 
 ## Save and export
 
-Tap **Save word** on a card to bookmark one entry. Tap **Save** above the results to keep the whole search, including the filters.
+| Keep a search or export all matches | Use a word outside the list |
+| --- | --- |
+| [<img src="docs/guide/saved-search.png" width="340" alt="Keep a search or export all matches">](docs/guide/saved-search.png) | [<img src="docs/guide/tools.png" width="340" alt="Use a word outside the list">](docs/guide/tools.png) |
+| Tap **Save** above the results to keep the rules. ① **Unsave** removes the saved search. ② **Export** writes the full list, including words you haven’t scrolled to. Choose a destination in Android’s file picker and tap **Save**. | From a card, choose **Tools**. ① Listen using an installed offline English voice. ② Copy the spelling. ③ Share it through another app. ④ File it in a collection. |
 
-| Export a word list |
-| --- |
-| [<img src="docs/guide/saved-search.png" width="350" alt="Unsave and Export beside the 27-match count">](docs/guide/saved-search.png) |
-| ① After you save a search, **Unsave** removes it from **Saved → Searches**.<br>② Tap **Export**. In the Android file picker, choose a folder, keep or rename `Letterly.txt` and tap **Save**. The file includes every match, even those you haven’t scrolled to. |
+### Collections
+
+| Start a collection | Name the collection |
+| --- | --- |
+| [<img src="docs/guide/collection.png" width="340" alt="Start a collection">](docs/guide/collection.png) | [<img src="docs/guide/create.png" width="340" alt="Name the collection">](docs/guide/create.png) |
+| ① Tap **New collection…** or select an existing collection. A check mark shows membership. Tap a checked collection to remove the word from it. | ① Enter a name such as *Birds*. ② Tap **Create**. Find the collection in **Saved → Words**. |
 
 ## Saved and history
 
-Swipe to **Saved**, the last tab. Your favorites, saved searches and 50 most recent searches stay on your phone. To keep an exported file offline, choose a local folder.
-
-| Words | Searches |
+| Find a favorite | Run a saved search |
 | --- | --- |
-| [<img src="docs/guide/words.png" width="350" alt="The Words list contains listen and crane">](docs/guide/words.png) | [<img src="docs/guide/searches.png" width="350" alt="Saved anagram and pattern queries">](docs/guide/searches.png) |
-| ① Open **Words**.<br>② Tap **listen** to read it again. Use **Unsave** on the card to remove it. | ① Open **Searches**.<br>② Tap a saved search to restore its settings and run it again. |
+| [<img src="docs/guide/words.png" width="340" alt="Find a favorite">](docs/guide/words.png) | [<img src="docs/guide/searches.png" width="340" alt="Run a saved search">](docs/guide/searches.png) |
+| ① Open today’s word. ② Practice favorites. ③ Open a collection or its flashcards. ④ Tap a favorite to reopen its card. Choose **Unsave** on the card to remove the bookmark. | ① Choose **Searches**. ② Tap a search to restore its rules and run it again. |
 
-| History | Confirm or go back |
+| Repeat a recent search | Clear only your history |
 | --- | --- |
-| [<img src="docs/guide/history.png" width="350" alt="The History page shows recent rhyme and dictionary queries">](docs/guide/history.png) | [<img src="docs/guide/confirm.png" width="350" alt="Clear search history dialog offering Cancel or Clear">](docs/guide/confirm.png) |
-| ① Open **History**.<br>② Tap a previous search to repeat it.<br>③ Tap **Clear history** to open the confirmation. | ① **Cancel** keeps your history.<br>② **Clear** removes recent searches. Saved searches and favorite words stay in place. |
+| [<img src="docs/guide/history.png" width="340" alt="Repeat a recent search">](docs/guide/history.png) | [<img src="docs/guide/confirm.png" width="340" alt="Clear only your history">](docs/guide/confirm.png) |
+| ① Open **History** for up to 50 recent searches. ② Choose **Clear history** to open the confirmation. ③ Tap a previous search to run it again. | ① **Cancel** keeps your history. ② **Clear** removes recent searches. Saved searches and favorite words stay in place. |
+
+### Flashcards and daily word
+
+Choose **Practice saved words** or open a collection and choose **Flashcards**. For a new word each day, open **Saved → Words** or add the Letterly widget from your Android home screen. Tap the widget to read the word’s card.
+
+| Recall the meaning | Check your answer |
+| --- | --- |
+| [<img src="docs/guide/practice.png" width="340" alt="Recall the meaning">](docs/guide/practice.png) | [<img src="docs/guide/reveal.png" width="340" alt="Check your answer">](docs/guide/reveal.png) |
+| ① Think of the definition, then choose **Reveal meaning**. | ① Go to the next word. On the last card, tap **Finish**. |
 
 ## Settings and appearance
 
@@ -223,7 +254,7 @@ Tap the gear to open **Settings**. Letterly starts with the Ocean palette and fo
 | Settings | Appearance |
 | --- | --- |
 | [<img src="docs/guide/settings.png" width="350" alt="Gear menu with shortcuts to appearance, tips, source notices, font licenses and privacy">](docs/guide/settings.png) | [<img src="docs/guide/appearance.png" width="350" alt="Appearance menu with color, display mode, typeface and reduced motion">](docs/guide/appearance.png) |
-| ① Tap **Appearance** to customize Letterly.<br>② Read **Search tips** for examples.<br>③ Check the dictionary sources.<br>④ Find a font license.<br>⑤ Read how the app handles your data.<br>⑥ Tap **Close** to return to the current section. | ① **Color** offers 18 palettes.<br>② **Display** controls light and dark mode.<br>③ **Typeface** opens the font browser.<br>④ **Reduce motion** limits animation and starts tours paused. |
+| ① Tap **Appearance** to customize Letterly.<br>② Read **Search tips** for examples.<br>③ Check the dictionary sources.<br>④ Find a font license.<br>⑤ Read how the app handles your data. | ① **Color** offers 18 palettes.<br>② **Display** controls light and dark mode.<br>③ **Typeface** opens the font browser.<br>④ **Reduce motion** limits animation and starts tours paused.<br>⑤ Reset the preview. ⑥ Cancel to discard changes. ⑦ Apply to keep them. |
 
 | Choose a color | Choose a display mode |
 | --- | --- |
@@ -235,14 +266,14 @@ Tap the gear to open **Settings**. Letterly starts with the Ocean palette and fo
 | [<img src="docs/guide/fonts.png" width="350" alt="Typeface list with the font name and a sample of each font">](docs/guide/fonts.png) | [<img src="docs/guide/font-search.png" width="350" alt="Searching for sans narrows the font list to Alegreya Sans">](docs/guide/font-search.png) |
 | ① Search by name or browse alphabetically.<br>② Compare the **Letterly Ag** samples. There are 76 bundled fonts and 10 system choices that can vary by phone. | ① Type `sans` to narrow the list. Clear the field to see all 86 choices.<br>② Tap **Alegreya Sans** to preview it. |
 
-### Example of Iris in dark mode
+### Preview before applying
 
-Here’s how **Iris**, **Dark** and **Alegreya Sans** look together. Try them in Appearance, then tap **Apply** to keep them. Pressing Back or closing the dialog discards the preview.
+Try **Iris**, **Dark** and **Alegreya Sans** together. The preview changes as you choose. Tap **Apply** to keep it or **Cancel** to restore your previous appearance.
 
-| Preview in Settings | Pattern after applying the theme |
-| --- | --- |
-| [<img src="docs/guide/preview.png" width="350" alt="Iris, Dark and Alegreya Sans selected in Appearance">](docs/guide/preview.png) | [<img src="docs/guide/applied.png" width="350" alt="Pattern with the Iris palette and dark display after applying changes">](docs/guide/applied.png) |
-| ① **Reset preview** returns to Ocean, Follow device, System and normal motion.<br>② **Cancel** restores your last saved appearance.<br>③ **Apply** saves your choices. | ① Tap the gear to change the theme again.<br>② The same appearance carries across every tab. |
+| Iris in dark mode |
+| --- |
+| [<img src="docs/guide/preview.png" width="340" alt="Iris in dark mode">](docs/guide/preview.png) |
+| ① Reset to Ocean, Follow device, System and normal motion. ② Cancel the preview. ③ Apply your choices to every section. |
 
 ## Guided tours
 
@@ -294,6 +325,10 @@ Letterly was created by Abid Al Hossain Swakkhar, Denesh Barua Pantho and Fahad 
 - Spellings come from the [English Speller Database](https://github.com/en-wl/wordlist-diff) by Kevin Atkinson and contributors. [Copyright notices](app/src/main/assets/ESDB.txt)
 - Pronunciation searches use Carnegie Mellon University’s [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). [License](app/src/main/assets/CMU.txt)
 - Dictionary entries come from [English Wiktionary contributors](https://en.wiktionary.org/) via [Kaikki and Wiktextract](https://kaikki.org/dictionary/rawdata.html). The adapted database is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Sources and changes](app/src/main/assets/Sources.txt)
+- Additional meanings and examples come from [Open English WordNet](https://en-word.net/) and Princeton WordNet. [WordNet notices](app/src/main/assets/WordNet.txt)
+- Usage examples also come from [Tatoeba](https://tatoeba.org/), [Simple English Wikipedia](https://simple.wikipedia.org/) and other Wiktionary entries. Tap an example’s credit to see its source. [Source details and licenses](app/src/main/assets/Sources.txt)
+- Frequency ordering uses [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer and contributors. [Frequency notices](app/src/main/assets/Frequency.txt)
+- Some icons use [Material Symbols](https://fonts.google.com/icons). [Icon license](app/src/main/assets/MaterialSymbols.txt)
 - Bundled typefaces come from [Google Fonts](https://github.com/google/fonts/tree/main/ofl). [Font licenses](app/src/main/assets/fonts)
 
-[Download Letterly](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.0.0/Letterly-3.0.0.apk) · [Back to the guide](#visual-walkthrough)
+[Download Letterly](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk) · [Back to the guide](#visual-walkthrough)

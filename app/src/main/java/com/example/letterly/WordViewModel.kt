@@ -14,7 +14,7 @@ sealed class Screen {
     data class Loading(val message: String) : Screen()
     data class Problem(val message: String) : Screen()
     data object Form : Screen()
-    data class Matches(val query: Search, val page: Results) : Screen()
+    data class Matches(val query: Search, val page: Results, val hint: String? = null) : Screen()
 }
 
 class WordViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
@@ -85,18 +85,37 @@ class WordViewModel(app: Application, private val saved: SavedStateHandle) : And
         scrollStates.remove(section)
         this.remember(query)
         saved.remove<String>("result-$section")
-        if (live && query.text.isEmpty()) {
+        if (live && query.text.isBlank()) {
             state.value = Screen.Form
             return
         }
-        state.value = Screen.Loading("Finding words…")
         tasks[section] = viewModelScope.launch {
             try {
                 if (live) delay(180)
-                val page = words.page(Matcher.compile(query), 0, null)
+                if (live && section == Mode.DICTIONARY) {
+                    val names = words.suggestions(query.text, correct = false)
+                    state.value = if (names.isEmpty()) Screen.Form else Screen.Matches(
+                        query, Results(names, names.size, 0), "Suggestions")
+                    return@launch
+                }
+                val plan = Matcher.compile(query)
+                query.conflict()?.let { throw IllegalArgumentException(it) }
+                val page = words.page(plan, 0, null, deferCount = true)
+                if (section == Mode.DICTIONARY && page.total == 0) {
+                    val names = words.suggestions(query.text, correct = true)
+                    if (names.isNotEmpty()) {
+                        state.value = Screen.Matches(query, Results(names,names.size,0), "No exact match. Did you mean…")
+                        return@launch
+                    }
+                }
                 saved["result-$section"] = query.encode()
                 if (remember) library.record("history", query.encode())
                 state.value = Screen.Matches(query,page)
+                if (page.counting) {
+                    // The existing adapter keeps its first window and scroll position.
+                    val total = words.count(plan)
+                    state.value = Screen.Matches(query,page.copy(total=total,counting=false))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

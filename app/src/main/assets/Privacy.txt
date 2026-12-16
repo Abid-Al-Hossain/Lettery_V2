@@ -3,3 +3,6 @@ Letterly processes searches on your device. The app stores saved words, searches
 Export writes a word list to the destination you select. A cloud document provider may upload that file under its own terms.
 
 Only the optional Google Play edition communicates with Play for purchases and restoration. Google handles checkout. The app caches whether the lifetime upgrade is active on this device.
+
+
+Personal examples, My words and collections stay on this device and are removed if you clear app storage or uninstall Letterly. You can edit or delete personal entries in My words. To remove a personal example, clear its text and save. Letterly prepares the offline voice with a fixed sound in a temporary local file. Listen offline passes the selected word to an installed Android speech engine using an offline English voice. Copy and Share send the spelling to the clipboard or the app you choose.

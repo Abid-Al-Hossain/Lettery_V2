@@ -2,9 +2,9 @@ package com.example.letterly
 
 
 enum class Mode(val title: String, val help: String = "") {
-    PATTERN("Pattern"), ANAGRAM("Anagram"), DICTIONARY("Dictionary"), SAVED("Saved"),
-    SYNONYM("Synonyms", "Words with related meanings from Wiktionary."),
-    ANTONYM("Antonyms", "Words with opposite meanings from Wiktionary."),
+    PATTERN("Pattern"), ANAGRAM("Anagram"), DICTIONARY("Dictionary"), SAVED("Saved"), MINE("My words"),
+    SYNONYM("Synonyms", "Words with related meanings from Wiktionary and WordNet."),
+    ANTONYM("Antonyms", "Words with opposite meanings from Wiktionary and WordNet."),
     RHYME("Rhymes", "Same sounds from the last stressed vowel onward."),
     HOMOPHONE("Homophones", "Different spellings with the same pronunciation."),
     SOUND("Sound-alike", "Words that differ by just one spoken sound."),
@@ -21,7 +21,7 @@ private fun related(mode: Mode, word: String): Plan {
         }
         Mode.SOUND -> """
             SELECT b.word FROM sounds a
-            JOIN sounds b ON length(b.code)=length(a.code)
+            JOIN sounds b ON b.phones=a.phones
             WHERE a.word=? AND b.code<>a.code AND
             (SELECT count(*) FROM positions WHERE n<=length(a.code)
               AND substr(a.code,n,1)<>substr(b.code,n,1))=1
@@ -86,10 +86,13 @@ data class Search(
     val part: Int = 0,
     val subsets: Boolean = false,
     val positions: List<LetterRule> = emptyList(),
-    val variable: Boolean = false
+    val variable: Boolean = false,
+    val repeatAt:String = "",
+    val within:String = ""
 )
 
-data class Plan(val where: String, val args: List<String>, val order: String) {
+data class Plan(val where: String, val args: List<String>, val order: String, val lookup: String? = null) {
+    fun ordered() = if (order=="tier, word") copy(order="pop, tier, word").select() else select()
     fun select(columns: String = "word") = "SELECT $columns FROM words WHERE $where ORDER BY $order"
 }
 
@@ -100,8 +103,8 @@ object Matcher {
         require(parts.joinToString("") == pattern.lowercase()) {
             "Use letters, ? for one space, * for a gap, or sets like [ae] and [^s]."
         }
-        require(parts.size <= 32 && parts.count { it == "*" } <= 1) {
-            "Use up to 32 positions and at most one *."
+        require(parts.size <= MAX_LETTERS && parts.count { it == "*" } <= 1) {
+            "Use up to $MAX_LETTERS positions and at most one *."
         }
         return parts
     }
@@ -115,24 +118,33 @@ object Matcher {
         }
         fun letters(input: String): String {
             val s = input.lowercase().replace(",", "").replace(" ", "")
-            require(s.length <= 32 && s.all { it in 'a'..'z' }) { "Use up to 32 English letters." }
+            require(s.length <= MAX_LETTERS && s.all { it in 'a'..'z' }) { "Use up to $MAX_LETTERS English letters." }
             return s
         }
         fun number(input: String, default: Int, min: Int = 1): Int {
             if (input.isBlank()) return default
-            return input.toIntOrNull()?.takeIf { it in min..32 }
-                ?: throw IllegalArgumentException("Enter a number from $min to 32.")
+            return input.toIntOrNull()?.takeIf { it in min..MAX_LETTERS }
+                ?: throw IllegalArgumentException("Enter a number from $min to $MAX_LETTERS.")
         }
         val query = text.trim().lowercase()
-        if (mode == Mode.DICTIONARY || mode.tool) {
-            require(query.matches(Regex("[a-z]{1,32}"))) { "Enter a single English word." }
-            if (mode.tool) return related(mode, query)
-            return Plan("word = ?", listOf(query), "word")
+        if (mode == Mode.DICTIONARY) {
+            require(query.isNotEmpty() && query.length<=960) { "Enter a word or phrase." }
+            return Plan("word = ?", listOf(query), "word", lookup = headword(text))
+        }
+        fun Plan.narrow():Plan {
+            val needle=within.trim().lowercase()
+            if (needle.isEmpty()) return this
+            require(needle.all { it in 'a'..'z' }) { "Use A–Z to narrow the list." }
+            return copy(where="("+where+") AND instr(word,?)>0",args=args+needle)
+        }
+        if (mode.tool) {
+            require(query.matches(Regex("[a-z]{1,$MAX_LETTERS}"))) { "Enter a single English word." }
+            return related(mode, query).narrow()
         }
         val low = number(minimum, 1)
-        val high = number(maximum, 32)
+        val high = number(maximum, MAX_LETTERS)
         require(low <= high) { "Minimum length must be no larger than maximum length." }
-        if (low != 1 || high != 32) terms += "size BETWEEN $low AND $high"
+        if (low != 1 || high != MAX_LETTERS) terms += "size BETWEEN $low AND $high"
         require(tier in 0..2 && part in 0..11)
         if (tier < 2) terms += "tier <= $tier"
         if (part > 0) terms += "(bits & " + (1 shl (part - 1)) + ") != 0"
@@ -152,8 +164,8 @@ object Matcher {
             }
             Mode.ANAGRAM -> {
                 val rack = query.replace(" ", "")
-                require(rack.length in 1..32 && rack.all { it in 'a'..'z' || it == '?' }) {
-                    "Enter 1 to 32 letters. Use ? for blank tiles."
+                require(rack.length in 1..MAX_LETTERS && rack.all { it in 'a'..'z' || it == '?' }) {
+                    "Enter 1 to $MAX_LETTERS letters. Use ? for blank tiles."
                 }
                 val blanks = rack.count { it == '?' }
                 if (!subsets && blanks == 0) {
@@ -168,6 +180,19 @@ object Matcher {
                 }
             }
             else -> error("Saved lists do not require a search")
+        }
+        if (repeatAt.isNotBlank()) {
+            require(!unique) { "Equal positions require repeated letters. Turn off No repeated letters." }
+            for (group in repeatAt.split('/')) {
+                val limit=if (mode==Mode.PATTERN && '*' !in query && query.isNotEmpty()) slots(query).size else high
+                val positions=group.split(',').map { token ->
+                    token.trim().toIntOrNull()?.takeIf { it in 1..limit }
+                        ?: throw IllegalArgumentException("Use positions from 1 to $limit, like 2,4.")
+                }.distinct()
+                require(positions.size>=2) { "Choose two different positions per group." }
+                terms+="size >= "+positions.max()
+                for (i in positions.drop(1)) terms+="substr(word,$i,1)=substr(word,"+positions.first()+",1)"
+            }
         }
         val must = letters(required)
         val banned = letters(excluded).toSet()
@@ -190,16 +215,32 @@ object Matcher {
             val seen = mutableSetOf<Char>()
             counts.lowercase().split(',').forEach {
                 val token = it.trim()
-                require(token.matches(Regex("[a-z][0-9]{1,2}")) && seen.add(token.first())) {
+                require(token.matches(Regex("[a-z][0-9]{1,3}")) && seen.add(token.first())) {
                     "Enter each exact count once, like e2,t1."
                 }
                 terms += count(token.first()) + " = " + number(token.drop(1), 0, 0)
             }
         }
         require(query.isNotBlank() || listOf(required,excluded,prefix,suffix,contains,minimum,maximum,
-            vowels,counts).any { it.isNotBlank() } || unique || part > 0) {
+            vowels,counts).any { it.isNotBlank() } || unique || part > 0 || repeatAt.isNotBlank()) {
             "Type a pattern, add positions or choose filters."
         }
-        Plan(terms.joinToString(" AND ").ifEmpty { "1" }, values, if (alphabetical) "word" else "tier, word")
+        Plan(terms.joinToString(" AND ").ifEmpty { "1" }, values, if (alphabetical) "word" else "tier, word").narrow()
     }
+}
+
+internal fun Search.explain(word:String):String = buildString {
+    append(word.length).append(" letters · ").append(word.count { it in "aeiou" }).append(" vowels")
+    if(mode==Mode.ANAGRAM) append("\nTiles: ").append(text)
+    if(mode==Mode.PATTERN) {
+        val mask=Matcher.slots(text)
+        val star=mask.indexOf("*")
+        mask.forEachIndexed { i,token ->
+            if (token!="?" && token!="*") {
+                val at=if(star>=0 && i>star) word.length-mask.size+i else i
+                append("\nPosition ").append(at+1).append("  ·  ").append(word.getOrNull(at)).append(" matches ").append(token)
+            }
+        }
+    }
+    append("\n").append(description())
 }

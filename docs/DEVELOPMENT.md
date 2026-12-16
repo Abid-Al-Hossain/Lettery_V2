@@ -4,10 +4,10 @@
 
 ## Build
 
-Use JDK 21, Android SDK platform 36.1 and the included Gradle wrapper. The minimum supported Android version is 6.0. The default build includes all search and export tools without billing. It requires no network permission for dictionary use.
+Use JDK 21, Android SDK platform 36.1 and the included Gradle 9.6.0 wrapper. The project uses Android Gradle Plugin 9.5.3 and Kotlin 2.3.0. The minimum supported Android version is 6.0. The default build includes all search and export tools without billing. It requires no network permission for dictionary use.
 
 ```powershell
-.\gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8" testDebugUnitTest assembleDebug assembleRelease lintDebug
+.\gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx768m -Dfile.encoding=UTF-8" testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease lintDebug
 python -B tools/verify_lexicon.py --deep app/build/outputs/apk/release/app-release-unsigned.apk
 python -B tools/verify_relations.py
 ```
@@ -30,10 +30,16 @@ The packaged assets include a manifest, licenses and compressed chunks of an ind
 For a data refresh, use Python 3.10 or later, with several GB of free scratch space. The large English Wiktionary extract covers many languages. The importer streams it, filters for English and stores an intermediate database under ignored `build/lexicon`. Use a new source snapshot in that folder when deliberately refreshing. Check the generated counts, SHA-256, license notices and package size before distributing an update.
 
 ```powershell
+python -m pip install --target build/qa/freqtools wordfreq==3.1.1 msgpack --no-deps
+python -m pip install --target build/qa/corpus-tools duckdb==1.4.3 orjson==3.11.5
 python -B tools/lexicon.py
-python -B tools/verify_lexicon.py
+python -B tools/card_blocks.py
+python -B tools/verify_sources.py
+python -B tools/verify_lexicon.py --deep
 ```
 
-Add `--deep` to the verification command to check all anagram signatures, compressed entries, meanings, examples and bundled font licenses. The additional checks process one entry at a time.
+The `--deep` flag checks all anagram signatures, compressed entries, meanings, examples and bundled font licenses. The additional checks process one entry at a time.
+
+The packed dictionary uses ten chunks in 3.1.0. Keep all chunks and `lexicon.meta` from the same build together. The app verifies the new file before replacing the old one. See [3.1.0 release notes](releases/v3.1.0.md) for the APK checksum and signing certificate.
 
 The verifier reconstructs the database, checks its digest and SQLite integrity, compares example queries to an independent scan and inspects sample details. Host timing is not phone performance. The instrumentation suite under `app/src/androidTest` requires a connected Android device. Keep it unlocked and Letterly in the foreground. The spotlight test checks actual screen pixels against the field positions in a dialog, including after scrolling. It processes screenshots in memory and discards them after each check.

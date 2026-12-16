@@ -1,5 +1,6 @@
+<!-- The consonant frame of "rat" and "arty", with a gap for the vowel. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="22dp" android:height="22dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeWidth="1.8" android:strokeColor="#FFFFFF" android:strokeLineCap="round"
-        android:strokeLineJoin="round" android:pathData="M3,20L9,4L15,20M5,14H13M16,4H22M19,4V20"/>
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeWidth="2.2" android:strokeColor="#FFFFFF" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M2,18V6H5.5A3,3 0,1 1,5.5 12H2M5,12L9,18M11,18H14M14,6H22M18,6V18"/>
 </vector>

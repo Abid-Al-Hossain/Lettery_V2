@@ -9,10 +9,39 @@ https://github.com/cmusphinx/cmudict
 
 Dictionary
 English Wiktionary contributors, extracted by Tatu Ylönen’s Wiktextract via Kaikki.org.
-https://kaikki.org/dictionary/rawdata.html
+https://kaikki.org/dictionary/English/
 https://en.wiktionary.org/wiki/Wiktionary:Copyrights
 
 The dictionary database is an adaptation distributed under Creative Commons Attribution-ShareAlike 4.0.
 https://creativecommons.org/licenses/by-sa/4.0/
 
-Letterly selects English entries, normalizes and indexes vocabulary, condenses senses and examples, limits related forms and shortens long etymologies. Source history is available through each entry’s Wiktionary page. Some words have spelling data only. The database license applies separately from the app software.
+Letterly selects English words, phrases and proper names, normalizes and indexes vocabulary, condenses senses and examples, limits related forms and retains the supplied etymology text. Source history is available through each entry’s Wiktionary page. Some words have spelling data only. The database license applies separately from the app software.
+
+Open English WordNet 2025
+Additional English definitions, usage examples and sense links from Princeton WordNet and the Open English Wordnet team. Letterly selects examples containing the headword or a recorded form and presents their own definitions separately. See the accompanying WordNet notices and CC BY 4.0 terms.
+https://en-word.net/
+https://creativecommons.org/licenses/by/4.0/
+
+Interface icons
+Google Material Symbols Rounded, adapted as Android vectors under Apache 2.0. The R–T consonant symbol is drawn for Letterly.
+
+
+Frequency ranking
+English word frequencies adapted from Robyn Speer and contributors, wordfreq 3.1.1. CC BY-SA 4.0. Full acknowledgements follow in the frequency notice.
+https://github.com/rspeer/wordfreq
+
+Usage examples
+Tatoeba sentences are matched to a spelling and shown unchanged. Each card credits the sentence ID, contributor for CC BY sentences, and license. Tap the credit to view the source address. Tatoeba sentences belong to their respective contributors.
+https://tatoeba.org/en/sentences/show/ followed by the sentence ID
+https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_detailed.tsv.bz2
+https://creativecommons.org/licenses/by/2.0/fr/
+https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_CC0.tsv.bz2
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Examples from other Wiktionary entries credit the original headword. They use the dictionary license above. Personal examples are stored separately.
+
+Simple English Wikipedia
+Selected sentences from Simple English Wikipedia contributors, extracted from article text in the 1 November 2023 Wikimedia snapshot. Each credit gives the title. Tap the credit for the article URL and its history of contributions. Articles may have changed since the snapshot.
+https://huggingface.co/datasets/wikimedia/wikipedia
+https://simple.wikipedia.org/
+https://creativecommons.org/licenses/by-sa/4.0/

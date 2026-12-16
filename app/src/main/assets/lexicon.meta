@@ -1,16 +1,37 @@
 {
-  "words": 779630,
-  "cards": 777223,
+  "extra": 610570,
+  "wordnet": "https://en-word.net/static/english-wordnet-2025.xml.gz",
+  "wordnetHash": "9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe",
+  "words": 780508,
+  "cards": 778127,
   "tiers": {
     "0": 82154,
-    "1": 50890,
-    "2": 646586
+    "1": 50892,
+    "2": 647462
   },
-  "chunks": 8,
-  "bytes": 244563968,
-  "sha256": "a7fb5bc469649d87d17e5fe8f1910680b297def16686055469402c3d0c666009",
-  "source": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz",
-  "sourceHash": "5ff2c072f8099f2d2ce484bd6957bf179f046d2ad37bc36555edf8bb84cb5291",
+  "source": "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz",
+  "sourceHash": "4d03b6cba283744756c57ff661c2c6cbfe34fcf8ff513a966576cf7d97e91a99",
   "esdb": "fb126c0b3666c73ee6e2e76a0302c3725cca0ac7",
-  "cmudict": "74790861f652b15e4ac49015a90074ad62a27690"
+  "cmudict": "74790861f652b15e4ac49015a90074ad62a27690",
+  "tagSource": "https://downloads.tatoeba.org/exports/tags.tar.bz2",
+  "tagHash": "ceb81d5d592a568ea5937ef43f8cbbe88b1dd8977636ae63962434eaf915e146",
+  "exampleSource": "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_CC0.tsv.bz2",
+  "exampleHash": "5f618742ccf2485934b2f56573d6b4f61bc7a6ccc6e87e0c12ddb6a47f554cfa",
+  "attributedSource": "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_detailed.tsv.bz2",
+  "attributedHash": "e6e5569bfd078aed816ad7670333e4241b59373014a39783a347d232e7b4d7f3",
+  "wikipediaSource": "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.simple/train-00000-of-00001.parquet",
+  "wikipediaHash": "31bded16768a47c286becd292079122f5d7d4397a17b87d4250a00ccd581e6f0",
+  "usageWords": 215310,
+  "usageSources": {
+    "by": 79754,
+    "cc0": 16197,
+    "simple": 100897,
+    "wiki": 18462
+  },
+  "schema": 3,
+  "wordfreq": "3.1.1",
+  "frequencyHash": "dffae8066b78dce0a6667cf5f58e567054f902674667090a7ac8a8a44628b05c",
+  "bytes": 320770048,
+  "sha256": "84ee3e927760330861f74c6ed686aaf4caa052347a7bd6ca040286bfd2292060",
+  "chunks": 10
 }

@@ -9,7 +9,8 @@ import sys
 import tempfile
 import time
 import zipfile
-import zlib
+from card_blocks import card
+from sentences import usable
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -19,31 +20,67 @@ ASSETS = ROOT / "app/src/main/assets"
 
 def check_all_records(db):
     signatures = cards = senses = examples = 0
+    # Count unique headwords, not just example-bearing senses or overlapping sources.
+    published = set()
+    origins = long_origins = 0
+    assert not usable("This is an apple.")
+    assert not usable("This is a book.")
+    assert usable("She sliced the apple into the oatmeal while it was still hot.")
+    sources = {}
+    for word, text, source_id, credit, kind in db.execute("SELECT word,example,source_id,credit,kind FROM usage"):
+        assert word and word in text and kind in ("by", "cc0", "wiki", "simple"), word
+        assert (source_id > 0) == (kind in ("by", "cc0", "simple")), word
+        assert kind == "cc0" or credit.strip(), word
+        sources[kind] = sources.get(kind, 0) + 1
+        assert usable(text), word
+        published.add(word)
+    assert sources == meta["usageSources"] and sum(sources.values()) == meta["usageWords"]
+    assert not db.execute("""SELECT 1 FROM usage u WHERE NOT EXISTS(SELECT 1 FROM words WHERE word=u.word)
+        AND NOT EXISTS(SELECT 1 FROM extra WHERE word=u.word)""").fetchone()
+    print("Additional context by source", sources)
     for word, signature in db.execute("SELECT word,signature FROM words"):
-        assert 1 <= len(word) <= 32 and signature == "".join(sorted(word)), word
+        assert 1 <= len(word) <= 256 and signature == "".join(sorted(word)), word
         signatures += 1
     # Iterate one record at a time so the full test also works on low-memory machines.
-    for identifier, data in db.execute("SELECT id,data FROM details"):
-        entries = json.loads(zlib.decompress(data))
+    for identifier, data in db.execute("SELECT word,data FROM details JOIN words USING(id) UNION ALL SELECT word,data FROM extra"):
+        if cards == meta['cards']:
+            print('Puzzle senses and examples:', senses, examples)
+        entries = card(db, data)
         assert isinstance(entries, list) and entries, identifier
         cards += 1
         for entry in entries:
             assert isinstance(entry["pos"], str) and isinstance(entry["senses"], list), identifier
+            if "origin" in entry:
+                assert entry["sourceTitle"] and entry["origin"].strip(), identifier
+                origins += 1
+                long_origins += len(entry["origin"]) > 450
             for sense in entry["senses"]:
                 assert isinstance(sense["meaning"], str) and sense["meaning"].strip(), identifier
                 senses += 1
                 if "example" in sense:
                     assert isinstance(sense["example"], str) and sense["example"].strip(), identifier
+                    assert usable(sense["example"]), identifier
+                    if entry.get("source") == "oewn":
+                        assert sense["synset"]
                     examples += 1
-    assert signatures == meta["words"] and cards == meta["cards"]
+                    published.add(identifier)
+    assert signatures == meta["words"] and cards == meta["cards"] + meta["extra"]
+    print("Origins:", origins, "Longer than 450 characters:",long_origins)
+    print("Spellings with source examples:", len(published), "Without sourced examples:", signatures + meta["extra"] - len(published))
+    print("Example coverage: %.3f%%" % (examples * 100 / senses))
     print("Full scan:", signatures, "signatures,", cards, "cards,", senses, "senses,", examples, "examples")
 
 
 def verify(db):
     assert db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
-    assert db.execute('PRAGMA user_version').fetchone() == (1,)
+    assert db.execute('PRAGMA user_version').fetchone() == (3,)
     counts = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in ('words','details')]
     assert counts == [meta['words'], meta['cards']]
+    assert db.execute("SELECT count(*) FROM extra").fetchone()[0] == meta["extra"]
+    for name in ("ice cream","New York","café","don't","mother-in-law","Bangladesh"):
+        assert db.execute("SELECT 1 FROM extra WHERE word=?", (name,)).fetchone(), name
+    assert db.execute('SELECT max(size) FROM words').fetchone()[0] > 32
+    assert not db.execute('SELECT 1 FROM sounds WHERE phones!=length(code)').fetchone()
     print('Words and details:', counts)
     assert db.execute("SELECT count(*) FROM words WHERE word GLOB '*[^a-z]*' OR length(word) != size").fetchone()[0] == 0
     assert db.execute("SELECT count(*) FROM details LEFT JOIN words USING(id) WHERE word IS NULL").fetchone()[0] == 0
@@ -63,7 +100,7 @@ def verify(db):
     for word in ('bank','apple','dictionary','crane','saleable','internet','smartphone','emoji'):
         result = db.execute('SELECT data FROM details JOIN words USING(id) WHERE word=?',(word,)).fetchone()
         assert result, word
-        entries = json.loads(zlib.decompress(result[0]))
+        entries = card(db, result[0])
         senses = [s for e in entries for s in e['senses']]
         print(word,len(senses),'senses,',sum('example' in s for s in senses),'examples')
         assert all(s['meaning'] for s in senses)
@@ -96,7 +133,7 @@ with ExitStack() as stack:
             return (ASSETS / name).open('rb')
     with read('lexicon.meta') as stream:
         meta = json.load(stream)
-    for filename in ['Tips.txt','Sources.txt','CMU.txt','ESDB.txt','Privacy.txt']:
+    for filename in ['Tips.txt','Sources.txt','CMU.txt','ESDB.txt','Privacy.txt','WordNet.txt','MaterialSymbols.txt']:
         with read(filename) as stream:
             assert len(stream.read().decode('utf8')) > 100
     temp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=ROOT / 'app')))

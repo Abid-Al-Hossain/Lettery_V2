@@ -7,10 +7,13 @@
             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp"
             android:paddingBottom="16dp" android:orientation="vertical"/>
     </ScrollView>
+    <LinearLayout android:id="@+id/searchDock" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
+        android:paddingStart="16dp" android:paddingEnd="16dp"/>
     <FrameLayout android:id="@+id/grip" android:layout_width="match_parent"
-        android:layout_height="48dp" android:background="@drawable/sheet" android:clickable="true"
+        android:layout_height="36dp" android:background="@drawable/sheet" android:clickable="true"
         android:focusable="true" android:contentDescription="@string/resize">
-        <View android:layout_width="58dp" android:layout_height="5dp" android:layout_gravity="center"
+        <View android:layout_width="36dp" android:layout_height="4dp" android:layout_gravity="center"
             android:background="@drawable/handle"/>
     </FrameLayout>
     <LinearLayout android:id="@+id/results" android:layout_width="match_parent"
@@ -19,9 +22,24 @@
         <LinearLayout android:id="@+id/summary" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
             android:paddingStart="16dp" android:paddingEnd="12dp"/>
-        <androidx.recyclerview.widget.RecyclerView android:id="@+id/words"
-            android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingBottom="10dp"
-            android:scrollbars="vertical" android:clipToPadding="false" android:layout_width="match_parent"
-            android:layout_height="0dp" android:layout_weight="1"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1">
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/words"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:paddingStart="10dp" android:paddingEnd="14dp" android:paddingBottom="10dp"
+                android:clipToPadding="false"/>
+            <!-- The track occupies only the outer margin, leaving every card tappable. -->
+            <com.example.letterly.ResultRail android:id="@+id/resultRail"
+                android:layout_width="18dp" android:layout_height="match_parent"
+                android:layout_gravity="end" android:visibility="gone"
+                android:clickable="true" android:focusable="true"
+                android:contentDescription="@string/scroll_results"/>
+            <ImageButton android:id="@+id/jumpResult" android:layout_width="48dp"
+                android:layout_height="48dp" android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="6dp" android:padding="13dp"
+                android:scaleType="fitCenter" android:src="@drawable/ic_jump"
+                android:visibility="invisible" android:background="@drawable/jump_surface"
+                android:elevation="4dp" android:contentDescription="@string/last_result"/>
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>

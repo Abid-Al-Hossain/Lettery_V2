@@ -15,7 +15,7 @@ import sqlite3
 import tempfile
 import urllib.request
 import zipfile
-import zlib
+from card_blocks import card
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ WORK = ROOT / "build/qa"
 PLANS = ROOT / "app/build/qa/plans"
 APK = ROOT / "app/build/outputs/apk/debug/app-debug.apk"
 CMU_HASH = "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22"
-WORD = re.compile("[a-z]{1,32}")
+WORD = re.compile("[a-z]{1,256}")
 VOWELS = set("AA AE AH AO AW AY EH ER EY IH IY OW OY UH UW".split())
 
 
@@ -55,7 +55,7 @@ def check(db, entries):
     rng = random.Random(154109)
     plans = {p.stem: p.read_text(encoding="utf8") for p in PLANS.glob("*.sql")}
     assert len(plans) == 7, "Run :app:testDebugUnitTest --rerun-tasks first"
-    words = {w: tier for w, tier in db.execute("SELECT word,tier FROM words")}
+    words = {w: tier for w, tier in db.execute("SELECT word,pop*3+tier FROM words")}
     checks = collections.Counter()
 
     def compare(mode, source, expected):
@@ -104,10 +104,10 @@ def check(db, entries):
 
     # Build independent bidirectional word sets from card data, without reading the links table.
     relations = [collections.defaultdict(set) for _ in range(2)]
-    for word, blob in db.execute("SELECT word,data FROM details JOIN words USING(id)"):
-        for entry in json.loads(zlib.decompress(blob)):
+    for word, blob in db.execute("SELECT word,data FROM details JOIN words USING(id) ORDER BY id"):
+        for entry in card(db, blob):
             for i, field in enumerate(("synonyms", "antonyms")):
-                for value in entry.get(field, ()):
+                for value in (w for sense in entry["senses"] for w in sense.get(field, ())):
                     other = value.lower()
                     if WORD.fullmatch(other):
                         relations[i][word].add(other)

@@ -106,4 +106,5 @@ internal val Mode.icon get() = when (this) {
     Mode.SOUND -> R.drawable.ic_sound
     Mode.CONSONANT -> R.drawable.ic_consonant
     Mode.SAVED -> R.drawable.ic_saved
+    Mode.MINE -> R.drawable.ic_my_words
 }

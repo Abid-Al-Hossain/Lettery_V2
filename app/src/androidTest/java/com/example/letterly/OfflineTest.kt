@@ -1,6 +1,8 @@
 package com.example.letterly
 
 import android.view.View
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.fragment.app.DialogFragment
@@ -62,6 +64,217 @@ class OfflineTest {
 
     private fun current(activity: Letterly) = activity.vm.screen.value as? Screen.Matches
 
+    @Test fun addAndEditMyWord() {
+        val word="zztest"+java.util.UUID.randomUUID().toString().take(6)
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.MINE)
+            onView(withText("Add word")).perform(click())
+            onView(withHint("Word or phrase")).perform(replaceText(word),closeSoftKeyboard())
+            onView(withHint("Definition")).perform(scrollTo(),replaceText("A test word"),closeSoftKeyboard())
+            onView(withText("Save")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
+            fun waitWord() = waitFor(scenario) { host ->
+                val views=ArrayList<View>()
+                host.pane()?.findViewsWithText(views,word,View.FIND_VIEWS_WITH_TEXT)
+                host.hasWindowFocus() && views.isNotEmpty()
+            }
+            waitWord()
+            scenario.onActivity { host ->
+                val row = host.pane()!!.findViewById<RecyclerView>(R.id.words).getChildAt(0) as PersonalRow
+                assertTrue(row.childCount == 3 && row.height <= host.dp(60))
+                assertTrue(row.getChildAt(0).right <= row.getChildAt(1).left)
+                assertTrue(row.getChildAt(1).right <= row.getChildAt(2).left)
+            }
+            if (context.packageName.endsWith(".guide") && android.os.Build.VERSION.SDK_INT >= 26 &&
+                InstrumentationRegistry.getArguments().getString("captureReadme")=="true") {
+                var win: android.view.Window? = null
+                scenario.onActivity { win = it.window }
+                ReadmeScreens().captureWindow(checkNotNull(win),java.io.File(context.cacheDir,"readme/mywords.png").apply { parentFile?.mkdirs() })
+            }
+            onView(withContentDescription("Edit "+word)).perform(click())
+            waitFor(scenario) {
+                val views=ArrayList<View>()
+                (it.supportFragmentManager.findFragmentByTag("editor") as? DialogFragment)?.dialog?.window?.decorView
+                    ?.findViewsWithText(views,"A test word",View.FIND_VIEWS_WITH_TEXT)
+                views.isNotEmpty()
+            }
+            onView(withHint("Definition")).perform(scrollTo(),replaceText("A revised test word"),closeSoftKeyboard())
+            onView(withText("Save")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
+            waitWord()
+            onView(withText(word)).perform(click())
+            waitFor(scenario) {
+                val views=ArrayList<View>()
+                (it.supportFragmentManager.findFragmentByTag("card") as? DialogFragment)?.dialog?.window?.decorView
+                    ?.findViewsWithText(views,"revised test word",View.FIND_VIEWS_WITH_TEXT)
+                views.isNotEmpty()
+            }
+            onView(withText("Examples")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+            onView(withText("Practice sentence")).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+            onView(withText("Add my example")).perform(scrollTo(),click())
+            onView(withHint("My sentence")).perform(replaceText("This is $word."),closeSoftKeyboard())
+            onView(withText("Save")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
+            waitFor(scenario) { host ->
+                val views = ArrayList<View>()
+                (host.supportFragmentManager.findFragmentByTag("card") as? DialogFragment)?.dialog?.window?.decorView
+                    ?.findViewsWithText(views,"This is $word.",View.FIND_VIEWS_WITH_TEXT)
+                views.isNotEmpty()
+            }
+            pressBack()
+            onView(withContentDescription("Delete "+word)).perform(click())
+            onView(withText("Delete")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
+        }
+    }
+
+    @Test fun possibleLettersUndoRedoAndFilterOrder() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.DICTIONARY)
+            scenario.onActivity { host -> host.replay(Search(Mode.PATTERN,"c?a?e")) }
+            select(scenario,Mode.PATTERN)
+            waitFor(scenario) { current(it)?.query?.text=="c?a?e" }
+            scenario.onActivity { host ->
+                val pane=host.pane()!!
+                val controls=pane.findViewById<android.widget.LinearLayout>(R.id.form)
+                assertTrue(controls.getChildAt(0).findViewWithTag<View>("More filters")!=null)
+                assertTrue(controls.findViewById<View>(R.id.submit)==null)
+                assertTrue(pane.findViewById<View>(R.id.submit).parent === pane.findViewById<View>(R.id.searchDock))
+            }
+            onView(withContentDescription("Position 2, any letter")).perform(scrollTo(),click())
+            onView(withText("Show possible letters")).perform(scrollTo(),click())
+            Thread.sleep(1000)
+            onView(withText("R · 10")).perform(scrollTo(),click())
+            onView(withText("Apply")).perform(click())
+            waitFor(scenario) { current(it)?.query?.text=="cra?e" }
+            onView(withText("Undo")).perform(scrollTo(),click())
+            waitFor(scenario) { current(it)?.query?.text=="c?a?e" }
+            onView(withText("Redo")).perform(scrollTo(),click())
+            waitFor(scenario) { current(it)?.query?.text=="cra?e" }
+        }
+    }
+
+    /** Optional device measurement. Only this utterance is muted, never the phone. */
+    @Test fun localVoiceStartup() {
+        Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("measureSpeech") == "true")
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.DICTIONARY)
+            // Allow time for a normal search before the first card opens.
+            Thread.sleep(4500)
+            val start = android.os.SystemClock.elapsedRealtime()
+            scenario.onActivity { it.openWord("garden") }
+            waitFor(scenario) { it.speaker.preparedEngine != null }
+            val ready = android.os.SystemClock.elapsedRealtime()
+            lateinit var engine: TextToSpeech
+            scenario.onActivity { engine = checkNotNull(it.speaker.preparedEngine) }
+            assertTrue(engine.voice?.isNetworkConnectionRequired == false)
+            val times = mutableListOf<Long>()
+            val params = android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0f) }
+            for (word in listOf("garden","breathe","germinate")) {
+                val began = java.util.concurrent.CountDownLatch(1)
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String) { if (id == word) began.countDown() }
+                    override fun onDone(id: String) = Unit
+                    @Deprecated("Required on earlier engines")
+                    override fun onError(id: String) = Unit
+                })
+                val tap = android.os.SystemClock.elapsedRealtime()
+                Assert.assertEquals(TextToSpeech.SUCCESS,engine.speak(word,TextToSpeech.QUEUE_FLUSH,params,word))
+                assertTrue(began.await(5,java.util.concurrent.TimeUnit.SECONDS))
+                times.add(android.os.SystemClock.elapsedRealtime()-tap)
+                Thread.sleep(750)
+            }
+            java.io.File(context.cacheDir,"voice.txt").writeText("readyMs=${ready-start} onStartMs=$times")
+        }
+    }
+
+    @Test fun largeListsAllowDirectJumpsAndDragging() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            val query = Search(text="?????")
+            scenario.onActivity { it.vm.search(query,remember=false) }
+            waitFor(scenario) { host ->
+                val page = current(host)?.page
+                page != null && !page.counting && page.total > 1000 &&
+                    page.rows.size == WordRepository.PAGE && host.pane()!!.findViewById<View>(R.id.resultRail).isShown
+            }
+            fun reached(first: Boolean) = waitFor(scenario) { host ->
+                val list = host.pane()?.findViewById<RecyclerView>(R.id.words) ?: return@waitFor false
+                val position = if (first) 0 else list.adapter!!.itemCount - 1
+                val holder = list.findViewHolderForAdapterPosition(position) as? WordAdapter.Holder
+                holder?.label?.text?.length == 5 && !list.canScrollVertically(if (first) -1 else 1)
+            }
+            fun shortcut(down: Boolean) {
+                val label = if (down) R.string.last_result else R.string.first_result
+                lateinit var window: android.view.Window
+                scenario.onActivity { host ->
+                    window = host.window
+                    val list = host.pane()!!.findViewById<RecyclerView>(R.id.words)
+                    list.scrollBy(0, if (down) 400 else -400)
+                }
+                waitFor(scenario) { host ->
+                    val button = host.pane()?.findViewById<View>(R.id.jumpResult)
+                    button?.isShown == true && button.contentDescription == host.getString(label) && button.alpha == 1f
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 26 &&
+                    InstrumentationRegistry.getArguments().getString("captureReadme") == "true") {
+                    val output = java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                    ReadmeScreens().captureWindow(window,java.io.File(output,if (down) "down.png" else "up.png"))
+                }
+                onView(allOf(withId(R.id.jumpResult),withContentDescription(label),isDisplayed())).perform(click())
+                reached(!down)
+                waitFor(scenario) { it.pane()?.findViewById<View>(R.id.jumpResult)?.isShown == false }
+            }
+            shortcut(true)
+            shortcut(false)
+            onView(allOf(withId(R.id.resultRail),isDisplayed())).perform(click())
+            waitFor(scenario) { host ->
+                val list = host.pane()?.findViewById<RecyclerView>(R.id.words) ?: return@waitFor false
+                val position = list.getChildAdapterPosition(list.getChildAt(0) ?: return@waitFor false)
+                position in list.adapter!!.itemCount*4/10..list.adapter!!.itemCount*6/10
+            }
+            onView(allOf(withId(R.id.resultRail),isDisplayed())).perform(swipeDown())
+            reached(false)
+            onView(allOf(withId(R.id.resultRail),isDisplayed())).perform(swipeUp())
+            reached(true)
+            scenario.onActivity { host ->
+                val tabs = host.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs)
+                tabs.getTabAt(host.vm.sections.indexOf(Mode.CONSONANT))!!.select()
+                assertTrue(host.findViewById<ViewPager2>(R.id.sections).scrollState == ViewPager2.SCROLL_STATE_IDLE)
+            }
+            waitFor(scenario) { it.vm.mode==Mode.CONSONANT && it.pane()!=null }
+            for (mode in Mode.entries.filter { it!=Mode.MINE && it!=Mode.SAVED }) {
+                select(scenario,mode)
+                scenario.onActivity {
+                    val root = it.pane()!!
+                    val dock = root.findViewById<View>(R.id.searchDock)
+                    assertTrue(mode.title,root.findViewById<View>(R.id.submit).parent === dock)
+                }
+            }
+        }
+    }
+
+    @Test fun wordCardKeepsOneCopyOfEachExample() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.DICTIONARY)
+            scenario.onActivity { it.openWord("condom") }
+            fun cardViews(host: Letterly): List<String> {
+                val root = (host.supportFragmentManager.findFragmentByTag("card") as? DialogFragment)
+                    ?.dialog?.window?.decorView ?: return emptyList()
+                val labels = mutableListOf<String>()
+                fun visit(view: View) {
+                    if (view is android.widget.TextView) labels.add(view.text.toString())
+                    if (view is android.view.ViewGroup) for (i in 0 until view.childCount) visit(view.getChildAt(i))
+                }
+                visit(root)
+                return labels
+            }
+            waitFor(scenario) { "Add my example" in cardViews(it) }
+            scenario.onActivity {
+                val labels = cardViews(it)
+                val sentences = labels.filter { text -> text.startsWith("“") }.map(::exampleKey)
+                assertTrue("Examples" !in labels && "Meanings" in labels && "Related" in labels)
+                assertTrue(sentences.isNotEmpty() && sentences.size == sentences.distinct().size)
+            }
+        }
+    }
+
     @Test fun numberedSquaresStayEditable() {
         ActivityScenario.launch(Letterly::class.java).use { scenario ->
             select(scenario,Mode.PATTERN)
@@ -79,7 +292,7 @@ class OfflineTest {
             onView(withContentDescription("Position 3, include ae, exclude bc")).perform(scrollTo(),click())
             onView(withHint("Include letters")).perform(replaceText("a"),closeSoftKeyboard())
             onView(withText("Apply")).perform(click())
-            waitFor(scenario) { current(it)?.query?.text == "??a??" }
+            waitFor(scenario) { current(it)?.query?.text == "??a??" && current(it)?.page?.counting == false }
             scenario.onActivity { activity ->
                 val page = current(activity)!!.page
                 assertTrue(page.total > 100 && page.rows.all { it.length == 5 && it[2] == 'a' })
@@ -96,6 +309,14 @@ class OfflineTest {
             scenario.onActivity { height = it.pane()!!.findViewById<View>(R.id.scroll).height }
             onView(allOf(withId(R.id.grip),isDisplayed())).perform(swipeUp())
             waitFor(scenario) { it.pane()!!.findViewById<View>(R.id.scroll).height < height }
+            scenario.onActivity { host ->
+                val pane = host.pane()!!
+                pane.findViewById<android.widget.ScrollView>(R.id.scroll).scrollTo(0,10000)
+                val button = pane.findViewById<View>(R.id.submit)
+                val bounds = android.graphics.Rect()
+                assertTrue(button.getGlobalVisibleRect(bounds) && bounds.height()==button.height)
+                assertTrue(pane.findViewById<View>(R.id.searchDock).bottom == pane.findViewById<View>(R.id.grip).top)
+            }
             onView(allOf(withId(R.id.grip),isDisplayed())).perform(swipeDown())
             waitFor(scenario) { it.pane()!!.findViewById<View>(R.id.scroll).height >= height - 10 }
             onView(withId(R.id.sections)).perform(swipeLeft())
@@ -310,6 +531,14 @@ class OfflineTest {
     }
 
     @Test fun cleanInstallProgressAndAllResultWindows() {
+        // Some devices freeze background processes during the two large extractions.
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            waitFor(scenario) { it.vm.ready && it.hasWindowFocus() }
+            verifyIsolatedInstall()
+        }
+    }
+
+    private fun verifyIsolatedInstall() {
         val scratch = java.io.File(context.cacheDir,"install-test-" + java.util.UUID.randomUUID())
         check(scratch.mkdir())
         val sandbox = object : android.content.ContextWrapper(context) {
@@ -334,10 +563,54 @@ class OfflineTest {
                     assertTrue(all.size == total && all.size > 1000 && all == all.distinct().sorted())
                     assertTrue(all.all { it.length == 8 && it.startsWith("s") && it.endsWith("e") })
                     assertTrue("saleable" in all)
+                    val personal=org.json.JSONArray("""[{"source":"personal","pos":"noun","senses":[{"meaning":"A test definition","synonyms":["book"]}]}]""")
+                    repo.saveWord(null,"zzmoonleaf",personal)
+                    assertTrue(repo.page(Matcher.compile(Search(text="zzmoonle??")),0,null).rows.contains("zzmoonleaf"))
+                    assertTrue(repo.page(Matcher.compile(Search(Mode.ANAGRAM,"faelnoomzz")),0,null).rows.contains("zzmoonleaf"))
+                    assertTrue(repo.page(Matcher.compile(Search(Mode.SYNONYM,"zzmoonleaf")),0,null).rows.contains("book"))
+                    assertTrue(runCatching { repo.saveWord("zzmoonleaf","bank",personal) }.isFailure)
+                    assertTrue(repo.myWords()==listOf("zzmoonleaf"))
+                    repo.saveExample("zzmoonleaf","A personal sentence.")
+                    repo.saveWord("zzmoonleaf","zzmoon-leaf",personal)
+                    assertTrue(repo.exampleNote("zzmoon-leaf")=="A personal sentence.")
+                    for (term in listOf("germinate","London","mother-in-law","ice cream","café")) {
+                        assertTrue(repo.usage(term)!!.text.contains(term))
+                    }
+                    assertTrue(repo.myWords()==listOf("zzmoon-leaf"))
+                    val counts=repo.distribution(Search(text="c?a?e"))
+                    assertTrue(counts[1]['r'-'a']==10 && counts[3].count { it>0 }==15)
+                    assertTrue("apple" in repo.suggestions("app",false))
+                    assertTrue("bank" in repo.suggestions("ban",false))
                 } finally { repo.close() }
                 val reopened = WordRepository(sandbox)
                 reopened.open { error("Already installed dictionary was extracted again") }
                 try { assertTrue(reopened.details("bank").length() > 0) } finally { reopened.close() }
+
+                // Damage only the disposable copy, keeping its length unchanged.
+                val copy = scratch.listFiles()!!.single { it.name.endsWith(".db") }
+                java.io.RandomAccessFile(copy,"rw").use { it.write(0) }
+                val repaired = WordRepository(sandbox)
+                progress.clear()
+                try {
+                    repaired.open { progress.add(it) }
+                    assertTrue(progress.last() == 100)
+                    assertTrue(repaired.myWords()==listOf("zzmoon-leaf"))
+                    assertTrue(repaired.details("zzmoon-leaf").getJSONObject(0).getString("source")=="personal")
+                    repaired.removeWord("zzmoon-leaf")
+                    assertTrue(repaired.myWords().isEmpty())
+                    assertTrue(repaired.exampleNote("zzmoon-leaf").isEmpty())
+                    val longWord = "pneumonoultramicroscopicsilicovolcanoconiosis"
+                    for (word in listOf("germinate","breathe","New York","don't","mother-in-law",
+                        "café","Bangladesh","ice cream",longWord)) {
+                        val result = repaired.page(Matcher.compile(Search(Mode.DICTIONARY,word)),0,null)
+                        assertTrue(word,result.rows == listOf(word) && repaired.details(word).length()>0)
+                    }
+                    assertTrue("New York" in repaired.page(Matcher.compile(Search(Mode.DICTIONARY,"new york")),0,null).rows)
+                    assertTrue(longWord in repaired.page(Matcher.compile(Search(text=longWord)),0,null).rows)
+                    assertTrue("germinate" in repaired.suggestions("germinat",false))
+                    assertTrue("germinate" in repaired.suggestions("germniate",true))
+                    assertTrue(longWord in repaired.suggestions(longWord.dropLast(1)+"x",true))
+                } finally { repaired.close() }
             }
         } finally {
             scratch.deleteRecursively()
@@ -456,6 +729,44 @@ class OfflineTest {
             onView(withHint("Letters, e.g. listen")).perform(replaceText("listen"),closeSoftKeyboard())
             submit(scenario)
             scenario.onActivity { assertTrue("silent" in current(it)!!.page.rows) }
+        }
+    }
+
+    @Test fun spellingSuggestionsAndLinkedEntries() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.DICTIONARY)
+            val field = onView(allOf(withHint("Word, e.g. bank"),isDisplayed()))
+            field.perform(replaceText("germinat"),closeSoftKeyboard())
+            waitFor(scenario) { current(it)?.hint=="Suggestions" && "germinate" in current(it)!!.page.rows }
+            field.perform(replaceText("germniate"),closeSoftKeyboard())
+            submit(scenario)
+            waitFor(scenario) { current(it)?.hint?.contains("Did you mean")==true }
+            onView(allOf(withId(R.id.word),withText("germinate"),isDisplayed())).perform(click())
+            waitFor(scenario) { current(it)?.page?.rows==listOf("germinate") && current(it)?.hint==null }
+            field.perform(replaceText("books"),closeSoftKeyboard())
+            submit(scenario)
+            onView(allOf(withId(R.id.word),withText("books"),isDisplayed())).perform(click())
+            fun waitText(value: String) = waitFor(scenario) {
+                val card = it.supportFragmentManager.findFragmentByTag("card") as? DialogFragment
+                val views = ArrayList<View>()
+                card?.dialog?.window?.decorView?.findViewsWithText(views,value,View.FIND_VIEWS_WITH_TEXT)
+                views.any { v -> (v as? android.widget.TextView)?.text?.toString()==value }
+            }
+            waitText("Related")
+            onView(withText("Related")).perform(click())
+            waitText("book")
+            scenario.onActivity {
+                val views = ArrayList<View>()
+                (it.supportFragmentManager.findFragmentByTag("card") as DialogFragment)
+                    .requireDialog().window!!.decorView.findViewsWithText(views,"book",View.FIND_VIEWS_WITH_TEXT)
+                views.first { v -> v is com.google.android.material.chip.Chip && v.text.toString()=="book" }.performClick()
+            }
+            waitText("Back")
+            waitText("Meanings")
+            pressBack()
+            waitText("Base word")
+            pressBack()
+            onView(allOf(withId(R.id.word),withText("books"),isDisplayed())).check(matches(isDisplayed()))
         }
     }
 

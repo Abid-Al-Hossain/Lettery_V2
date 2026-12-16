@@ -51,16 +51,44 @@ class ReadmeScreens {
                     }
                     error("Timed out waiting for sample")
                 }
-                awaitReady { it.vm.ready }
+                awaitReady { it.vm.ready && it.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.sections).adapter != null }
+                // Exercise real tab transitions before taking stills. Leave the pager at
+                // the far end so the first form is created with its sample already set.
+                val frames = mutableListOf<Long>()
+                val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+                    val time = metrics.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
+                    if (time > 0) frames.add(time)
+                }
+                var pages = 0
+                scenario.onActivity {
+                    pages = it.vm.sections.size
+                    it.window.addOnFrameMetricsAvailableListener(listener,Handler(Looper.getMainLooper()))
+                }
+                for (index in (1 until pages) + (pages-2 downTo 0) + (1 until pages)) {
+                    scenario.onActivity { host ->
+                        host.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.sections).setCurrentItem(index,true)
+                    }
+                    awaitReady { host ->
+                        val pager = host.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.sections)
+                        pager.currentItem == index && pager.scrollState == 0 && host.vm.mode == host.vm.sections[index]
+                    }
+                }
+                scenario.onActivity {
+                    it.window.removeOnFrameMetricsAvailableListener(listener)
+                    if (frames.isNotEmpty()) {
+                        frames.sort()
+                        File(output,"frames.txt").writeText("frames=${frames.size} p50=${frames[frames.size/2]/1000000.0} " +
+                            "p95=${frames[frames.size*95/100]/1000000.0} max=${frames.last()/1000000.0} ms")
+                    }
+                }
                 for (query in samples) {
                     scenario.onActivity { host ->
                         host.vm.revision[query.mode] = (host.vm.revision[query.mode] ?: 0) + 1
-                        host.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.sections)
-                            .setCurrentItem(host.vm.sections.indexOf(query.mode),false)
                         host.vm.split(query.mode, if (query.mode == Mode.PATTERN) 0.60f else 0.48f)
                         host.vm.search(query, remember=false)
+                        host.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.sections)
+                            .setCurrentItem(host.vm.sections.indexOf(query.mode),false)
                     }
-                    scenario.recreate()
                     awaitReady { host ->
                         val match = host.vm.screen.value as? Screen.Matches
                         host.hasWindowFocus() && match?.query == query && match.page.total > 0 &&
@@ -81,6 +109,24 @@ class ReadmeScreens {
                         }
                         Thread.sleep(1300)
                         captureWindow(checkNotNull(window),File(output,"entry.png"))
+                        for ((word,section) in listOf("condom" to "Meanings","germinate" to "Meanings","acarologies" to "Meanings","breathe" to "Meanings",
+                            "books" to "Related","pneumonoultramicroscopicsilicovolcanoconiosis" to "Meanings")) {
+                            scenario.onActivity { host ->
+                                (host.supportFragmentManager.findFragmentByTag("card") as DialogFragment).dismissNow()
+                                host.openWord(word)
+                            }
+                            awaitReady {
+                                val card = it.supportFragmentManager.findFragmentByTag("card") as? DialogFragment
+                                window = card?.dialog?.window
+                                val views = ArrayList<android.view.View>()
+                                window?.decorView?.findViewsWithText(views,section,android.view.View.FIND_VIEWS_WITH_TEXT)
+                                window?.decorView?.hasWindowFocus() == true && views.isNotEmpty()
+                            }
+                            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText(section))
+                                .perform(androidx.test.espresso.action.ViewActions.click())
+                            Thread.sleep(800)
+                            captureWindow(checkNotNull(window),File(output,word.take(10)+".png"))
+                        }
                     }
                 }
             }
@@ -93,7 +139,7 @@ class ReadmeScreens {
         }
     }
 
-    private fun captureWindow(window: Window, file: File) {
+    internal fun captureWindow(window: Window, file: File) {
         val latch = CountDownLatch(1)
         var result = -1
         lateinit var bitmap: Bitmap
