@@ -43,7 +43,7 @@ fun LinearLayout.action(value: String, primary: Boolean = false, click: () -> Un
     button.text = value
     button.isAllCaps = false
     button.minHeight = context.dp(52)
-    button.cornerRadius = context.dp(15)
+    button.paintSkin(context.skin,primary)
     button.setPadding(context.dp(10), context.dp(8), context.dp(10), context.dp(8))
     button.setOnClickListener { click() }
     val params = if (orientation == LinearLayout.HORIZONTAL) LinearLayout.LayoutParams(0,-2,1f)
@@ -79,10 +79,17 @@ fun LinearLayout.field(title: String, initial: String, numeric: Boolean = false)
         letterFont()
         // An incoming field can receive its first tap during the outgoing IME hide.
         setOnClickListener {
+            val ime=androidx.core.view.WindowInsetsCompat.Type.ime()
+            fun visible()=androidx.core.view.ViewCompat.getRootWindowInsets(this)?.isVisible(ime)==true
+            fun show() {
+                if (isAttachedToWindow && hasFocus() && hasWindowFocus() && isShown && showSoftInputOnFocus && !visible()) {
+                    androidx.core.view.ViewCompat.getWindowInsetsController(this)?.show(ime)
+                }
+            }
             post {
-                if (hasFocus() && hasWindowFocus() && isShown && showSoftInputOnFocus) {
-                    androidx.core.view.ViewCompat.getWindowInsetsController(this)
-                        ?.show(androidx.core.view.WindowInsetsCompat.Type.ime())
+                if(!visible()) {
+                    show()
+                    postDelayed({ show() },180)
                 }
             }
         }

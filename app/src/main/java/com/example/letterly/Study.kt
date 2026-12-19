@@ -67,43 +67,6 @@ internal fun Letterly.chooseGroup(word:String) {
         }.show()
 }
 
-internal fun Letterly.practice(words:List<String>) {
-    if(words.isEmpty()) return
-    val cards=words.shuffled()
-    var index=0
-    val body=column(18)
-    val counter=body.label("",14,R.color.muted)
-    val title=body.label("",24,bold=true)
-    val definition=body.label("",17)
-    val button=body.action("Reveal meaning",true) {}
-    val dialog=MaterialAlertDialogBuilder(this).setTitle("Flashcards")
-        .setView(android.widget.ScrollView(this).apply { addView(body) }).setNegativeButton("Close",null).show()
-    var revealed=false
-    fun display() {
-        counter.text="${index+1} of ${cards.size}"
-        title.text=cards[index]
-        definition.text="What does this word mean?"
-        button.text="Reveal meaning"
-        revealed=false
-        body.arrive()
-    }
-    display()
-    button.setOnClickListener {
-        if(revealed) {
-            index++
-            if(index==cards.size) dialog.dismiss() else display()
-        } else lifecycleScope.launch {
-            button.isEnabled=false
-            val entry=vm.words.details(cards[index]).optJSONObject(0)
-            definition.text=entry?.optJSONArray("senses")?.optJSONObject(0)?.optString("meaning")
-                ?: "Spelling only"
-            button.isEnabled=true
-            revealed=true
-            button.text=if(index==cards.lastIndex) "Finish" else "Next word"
-        }
-    }
-}
-
 internal fun Letterly.wordActions(word:String, listen:()->Unit) {
     val options=arrayOf("Listen offline","Copy word","Share word","Collections")
     MaterialAlertDialogBuilder(this).setTitle(word).setItems(options) { _,i ->

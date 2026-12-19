@@ -14,8 +14,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal val personalParts = listOf("noun","verb","adj","adv","pron","prep","conj","intj","det","num","article","name","phrase")
-private val relations = linkedMapOf("labels" to "Usage labels", "form_of" to "Base words",
-    "synonyms" to "Synonyms","antonyms" to "Antonyms","related" to "Related words")
+private val relations = linkedMapOf("labels" to "Usage labels","topics" to "Subjects", "form_of" to "Base words",
+    "synonyms" to "Synonyms","antonyms" to "Antonyms","related" to "Related words",
+    "hypernyms" to "Broader terms", "hyponyms" to "Narrower terms", "coordinate_terms" to "Peer terms",
+    "holonyms" to "Part of", "meronyms" to "Parts")
 
 internal fun Letterly.editWord(word: String = "", existing: Boolean = false) {
     if (supportFragmentManager.isStateSaved || supportFragmentManager.findFragmentByTag("editor")!=null) return
@@ -91,6 +93,9 @@ class WordEditor : DialogFragment() {
                 toggle.text = if (extra.isVisible) "Hide details" else "More details"
             }
             val ipa = field("Pronunciations (IPA)","ipa",data)
+            val accents=field("Accents and IPA","accents",data)
+            val grammar=field("Inflections","grammar",data)
+            val division=field("Word division","division",data)
             val forms = field("Other forms","forms",data)
             val origin = extra.field("Word origin",data.optString("origin"))
             val fields = relations.mapValues { (k,name) -> field(name,k,sense) }
@@ -105,6 +110,7 @@ class WordEditor : DialogFragment() {
                 for ((key,input) in fields) if (list(input).length()>0) item.put(key,list(input))
                 JSONObject().put("source","personal").put("pos",personalParts[pos.selectedItemPosition])
                     .put("senses",JSONArray().put(item)).put("ipa",list(ipa)).put("forms",list(forms))
+                    .put("accents",list(accents)).put("grammar",list(grammar)).put("division",list(division))
                     .put("origin",origin.text.toString().trim())
             }
             read.add(build)

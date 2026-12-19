@@ -4,7 +4,7 @@ https://github.com/en-wl/wordlist-diff
 The full notices follow below.
 
 Pronunciations
-CMU Pronouncing Dictionary, Carnegie Mellon University. American English pronunciation data is encoded and indexed for stress-independent and rhyme matching. Full CMUdict terms follow the ESDB notice.
+CMU Pronouncing Dictionary, Carnegie Mellon University. American English pronunciation data is encoded and indexed for rhyme matching, stress patterns, syllable counts and phoneme searches. Full CMUdict terms follow the ESDB notice.
 https://github.com/cmusphinx/cmudict
 
 Dictionary
@@ -15,12 +15,15 @@ https://en.wiktionary.org/wiki/Wiktionary:Copyrights
 The dictionary database is an adaptation distributed under Creative Commons Attribution-ShareAlike 4.0.
 https://creativecommons.org/licenses/by-sa/4.0/
 
-Letterly selects English words, phrases and proper names, normalizes and indexes vocabulary, condenses senses and examples, limits related forms and retains the supplied etymology text. Source history is available through each entry’s Wiktionary page. Some words have spelling data only. The database license applies separately from the app software.
+Letterly selects English words, phrases and proper names, normalizes and indexes vocabulary, indexes definitions and subjects by meaning, selects example sentences, limits related forms and retains the supplied etymology text. Source history is available through each entry’s Wiktionary page. Some words have spelling data only. The database license applies separately from the app software.
 
 Open English WordNet 2025
-Additional English definitions, usage examples and sense links from Princeton WordNet and the Open English Wordnet team. Letterly selects examples containing the headword or a recorded form and presents their own definitions separately. See the accompanying WordNet notices and CC BY 4.0 terms.
+English definitions, usage examples, synonyms, antonyms, broader and narrower concepts, and part relationships from Princeton WordNet and the Open English Wordnet team. Letterly selects examples containing the headword or a recorded form and presents their own definitions separately. See the accompanying WordNet notices and CC BY 4.0 terms.
 https://en-word.net/
 https://creativecommons.org/licenses/by/4.0/
+
+Games and exams
+Letterly’s practice definitions, prompts and example sentences are original exercises. They are kept separate from dictionary quotations. The versioned sound puzzles use CMUdict. No exam board supplies or endorses the practice questions.
 
 Interface icons
 Google Material Symbols Rounded, adapted as Android vectors under Apache 2.0. The R–T consonant symbol is drawn for Letterly.

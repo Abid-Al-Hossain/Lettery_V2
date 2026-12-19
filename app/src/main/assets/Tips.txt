@@ -1,7 +1,18 @@
 Pattern
-Set a word size or choose a quick size. Each square is numbered from left to right. Tap any square to include or exclude letters at that position. For example, type a,e,i to allow three alternatives. Leave both fields blank for any letter. Insert before or after the selected square or remove it to shift the remaining rules.
+Set a word size or choose a quick size. Each square is numbered from left to right. Tap any square to include or exclude letters at that position. For example, type a,e,i to allow three alternatives. Leave both fields blank for any character. Tap Include or Exclude, then Hyphen, Apostrophe or Space. Type comma for a literal comma. Each mark takes one square. For mother-in-law use 13 squares and put hyphens at 7 and 10. In ice cream, square 4 is a space.
+
+A mark, digit or accented letter brings in dictionary spellings automatically. To find them without knowing their exact positions, open More filters and turn on Include names, spaces and punctuation. Use All vocabulary. Results keep the original spelling. A standard blank grid still finds A–Z words. Insert before or after the selected square or remove it to shift the remaining rules.
 
 Undo and Redo change the last box edit. After a search, the highlighted square gives the best chance of narrowing your list. Tap a square and choose Show possible letters to see counts based on your other rules. Choose Include or Exclude, tap letters, then Apply.
+
+Clues
+Keep your numbered squares. Tap Clues to combine them with words from one meaning. For example, set five squares, enter C in the first and E in the last, and use machine as the clue. Try finance as a subject. Leave the squares unset to search definitions alone.
+
+Spelling and vocabulary lets you require or hide groups such as names, places, contractions and palindromes. New groups builds the same editable squares. Use 6-2-3 for mother-in-law or 3,5 for ice cream. Crossword ignores spaces, periods, apostrophes and hyphens when counting positions. In this mode mother-in-law fits 11 squares.
+
+Use e2-4 for two to four Es, 1,3 to make squares 1 and 3 different, or b?a?e as a second possible five-letter pattern. To cross a word with pl?ne at the third square of both words, enter 3,3. Open a result and tap Explore, then Crossing words.
+
+For sound filters, use CMUdict phonemes separated by spaces, such as K R. Stress has one symbol per syllable. Try 10 for a stressed then unstressed syllable. Use 2 for secondary stress and ? for either stressed or unstressed. Language shows recorded pronunciations, syllable counts, word division and inflections where available.
 
 Find words and Look up stay above the handle as you drag. Tap it to run the search. The top half keeps your rules visible and the bottom half shows a continuous list. Drag the middle handle to resize the halves, or tap it to cycle through sizes. Scroll either half independently. Tap or drag the side bar to skip through a long list. Scroll down to reveal a shortcut to the last word. Scroll up to reveal the shortcut to the first word. Tap Filter list to narrow the results. Tap a word for details and scroll to Why this matches.
 
@@ -13,7 +24,7 @@ Find More filters and Clear all above the squares. For equal letters at two posi
 Require ee for at least two occurrences of e. Use e2 in Exact counts for exactly two. Vowel count takes one number from 0 to 256. Enter 2 for crane, which has a and e. Only a, e, i, o and u count. A grammatical filter skips words without part-of-speech information. Choose variable length to use a pattern with ? for one letter or * for a variable gap instead of the numbered squares.
 
 Dictionary
-Type a word, a contraction like don't, a phrase like ice cream, a hyphenated term like mother-in-law, a name or an accented spelling. Tap a suggestion, then the result. Look up checks the spelling and offers nearby alternatives if there is no exact match. The letter grids and sound searches use A–Z. On a word card, read examples under Meanings. Use Related for linked words. Tap a linked word to explore it, then Back to return.
+Type a word, a contraction like don't, a phrase like ice cream, a hyphenated term like mother-in-law, a name or an accented spelling. Tap a suggestion, then the result. Look up checks the spelling and offers nearby alternatives if there is no exact match. Anagram and sound searches use A–Z. On a word card, read examples under Meanings. Use Related for linked words. Tap a linked word to explore it, then Back to return.
 
 Anagram
 Use listen to find silent and enlist. A ? is one blank. Include shorter words to use only some tiles.
@@ -22,15 +33,35 @@ Related words and sounds
 Synonyms and antonyms use Wiktionary and WordNet links. Rhymes, homophones, sound-alikes and consonant matches use American English pronunciations from CMUdict. Coverage varies. Sound-alike replaces one sound. Homophones ignore stress. Consonants compares spoken sounds in order, ignoring vowels. Rat and arty both have R then T in American English. The final y in arty sounds like a vowel. A word with more than one listed pronunciation can match on any of them.
 
 Vocabulary
-Common uses the regular US and UK lists. Extended adds larger spelling lists. All includes additional English Wiktionary entries. Common first uses word frequency where available, then vocabulary tier and spelling. Frequency bands indicate how often a word occurs, not its reading level. Pattern and Anagram accept 1 to 256 English letters. Use Dictionary for names, punctuation and spaces.
+Common uses the regular US and UK lists. Extended adds larger spelling lists. All includes additional English Wiktionary entries. Common first uses word frequency where available, then vocabulary tier and spelling. Frequency bands indicate how often a word occurs, not its reading level. Pattern accepts 1 to 256 positions. Each space and punctuation mark uses one position. Anagram accepts up to 256 letters or blank tiles.
 
 Examples
 Examples next to a numbered definition illustrate that meaning. In a sentence shows a spelling in context. Tap the source credit for details. This extra sentence may illustrate a different meaning. Some entries have no sourced example. Word origin shows which numbered meanings share a history. Tap Add my example to write your own. To remove it, tap Edit my example, clear the text and save.
 
 My words
-Use Add word after a failed lookup or in My words. Supply the spelling and definition. More details accepts pronunciation, forms, word origin and links. Add another meaning for a different use. Personal A–Z words appear in All vocabulary. Tap the word to read its card, the pencil to edit it or the bin to remove it.
+Use Add word after a failed lookup or in My words. Supply the spelling and definition. More details accepts pronunciation, forms, word origin and links. Add another meaning for a different use. Personal A–Z words appear in All vocabulary. For personal phrases, names and punctuation, use the wider Pattern search. Tap the word to read its card, the pencil to edit it or the bin to remove it.
 
 Saved
-Tap a grammatical heading to fold or open it. Use Tools on a card for offline pronunciation, copying, sharing or collections. Listening needs an installed English voice. Saved includes a daily word and practice cards for favorites and collections. Add the Letterly widget from the Android home screen.
+On short cards, tap a grammatical heading to fold or open it. Large cards load meanings as you scroll. Tap Meaning options to save just that definition or look up a word in it. Use the top arrows to read neighbouring results. Related groups links by meaning. Explore offers more searches. Use Tools on a card for offline pronunciation, copying, sharing or collections. Listening needs an installed English voice. Saved includes a daily word and practice cards for favorites and collections. Add the Letterly widget from the Android home screen.
+
+Open Practice saved words or Saved meanings to review. Rate your recall with Again, Hard, Good or Easy. Again makes a card due now. For listening, tap Listen offline. Fill in the blank uses existing sentences and skips missing prompts. Open Daily goal to change your target.
+
+In Settings, choose Backup and restore. Select what to include and use a passphrase of at least ten characters. Keep it safe. Restoring merges your lists and skips existing words by default. Backups are limited to 8 MB.
 
 Save a word from its card or a search from its results. Up to 50 recent searches are kept on this device.
+
+Games
+Tap the gamepad beside Tour. Today's puzzle is the same for people on the same local date with the same puzzle version. Choose All games for a daily puzzle in any game, a fresh random round or a numbered level. The same level always starts the same way. The wider built-in word list checks guesses. Personal entries never change a shared puzzle.
+
+Guess the word
+Choose Five letters for six tries or select a variable-length puzzle. Tap the keyboard to spell a word, then Check. Hold Delete to clear the row. Tap How to play for larger keys. Only new dictionary words use a turn.
+
+Green ✓ means the right position. Gold ↔ means another position. Slate − means no more copies of that letter match. For example, if you guess GEESE and the answer is SLEEP, the middle E is green, the first is gold and the last is slate. Keys keep the strongest clue you have earned. Hint reveals one starting letter for five points. Confirming Show solution ends the round.
+
+In Reverse pattern, tap numbered positions to isolate the given word with the fewest clues. In Letter grid, tap adjacent tiles in sequence and tap the last tile again to undo. In Word search, tap a word’s first and last tiles.
+
+Daily exam
+Open Exam centre to choose difficulty and optional negative marking before starting. Your first daily attempt lasts ten minutes including time outside the app. Resume to finish it. Review the answers, practise missed words or select topics for a fresh session. Progress shows recent accuracy and personal bests. Practice and exams use original vocabulary exercises.
+
+Custom themes
+Open Settings, Appearance, Custom theme. Drag on the wheel for hue and chroma, then use the lightness and corner sliders. Preview changes temporarily. Apply keeps the theme. Cancel restores the previous style. Choose My themes to save a named preset or exchange JSON theme files. A photo appears only in the header. Theme exports leave private photos behind.

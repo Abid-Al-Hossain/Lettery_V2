@@ -20,7 +20,7 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
                  private val changed: (Boolean) -> Unit) {
     private val context = parent.context
     private val rules = draft.positions.ifEmpty {
-        if (draft.variable || '*' in draft.text) emptyList() else
+        if (draft.variable || '*' in draft.text.replace("[*]","")) emptyList() else
             runCatching { Matcher.slots(draft.text).map(LetterRule::fromToken) }.getOrDefault(emptyList())
     }.toMutableList()
     var query: (() -> Search)? = null
@@ -32,7 +32,7 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
     private val create = bar.action("Set size", true) { resize() }
     private val suggestions = parent.row()
     private val controls=parent.row()
-    private val help = controls.label("Tap a square to set its letters.",14,R.color.muted).apply {
+    private val help = controls.label("Tap a square to set a rule.",14,R.color.muted).apply {
         layoutParams=LinearLayout.LayoutParams(0,-2,2.5f)
     }
     private val back=controls.action("Undo") { restore(undo,redo) }
@@ -54,11 +54,11 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         rules.addAll(from.removeAt(from.lastIndex))
         commit(false)
     }
-    fun matches(search:Search,counts:Array<IntArray>?) {
+    fun matches(search:Search,counts:Array<out Map<Char,Int>>?) {
         if (search.text!=pattern() || !configured) return
-        val best=counts?.indices?.filter { counts[it].count { n->n>0 }>1 }
-            ?.minByOrNull { counts[it].sumOf { n-> n.toLong()*n } }
-        help.text= if (best==null) "Tap a square to set its letters." else
+        val best=counts?.indices?.filter { counts[it].size>1 }
+            ?.minByOrNull { counts[it].values.sumOf { n-> n.toLong()*n } }
+        help.text= if (best==null) "Tap a square to set a rule." else
             "Try square "+(best+1)+" to narrow results."
         rules.indices.forEach { i ->
             val button=grid.findViewWithTag<MaterialButton>("slot$i")
@@ -68,6 +68,7 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
     }
     private val grid = context.column()
     private var updating = false
+    val hasSize get() = size.text.toString().isNotBlank()
     val configured get() = rules.isNotEmpty()
     val valid get() = configured && size.text.toString().toIntOrNull() == rules.size
 
@@ -83,6 +84,12 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         size.doAfterTextChanged { if (!updating) create.isEnabled = !valid }
         parent.addView(grid)
         render()
+    }
+
+    fun replacePositions(next:List<LetterRule>) {
+        rules.clear()
+        rules.addAll(next)
+        commit()
     }
 
     fun snapshot() = rules.toList()
@@ -124,7 +131,7 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
     private fun render() {
         suggestions.isVisible = !configured
         show(shown)
-        help.text="Tap a square to set its letters."
+        help.text="Tap a square to set a rule."
         back.isEnabled=undo.isNotEmpty()
         forward.isEnabled=redo.isNotEmpty()
         create.isEnabled = !valid
@@ -142,8 +149,10 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
             val tile = MaterialButton(context,null,com.google.android.material.R.attr.materialButtonOutlinedStyle)
             val hint = when {
                 rule.include.isNotEmpty() && rule.exclude.isNotEmpty() -> "+${rule.include.length} -${rule.exclude.length}"
-                rule.include.isNotEmpty() -> "+" + rule.include.uppercase().take(3)
-                rule.exclude.isNotEmpty() -> "-" + rule.exclude.uppercase().take(3)
+                rule.include == "-" -> "“‑”"
+                rule.exclude == "-" -> "≠ “‑”"
+                rule.include.isNotEmpty() -> "+" + rule.include.replace(' ','␣').uppercase().take(3)
+                rule.exclude.isNotEmpty() -> "-" + rule.exclude.replace(' ','␣').uppercase().take(3)
                 else -> ""
             }
             tile.text = (index+1).toString() + if (hint.isEmpty()) "" else "\n$hint"
@@ -159,8 +168,15 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
             tile.setPadding(0,0,0,0)
             tile.cornerRadius = context.dp(12)
             tile.setBackgroundColor(context.getColor(if (hint.isBlank()) R.color.surface else R.color.soft))
+            fun spoken(value: String) = when (value) {
+                "-" -> "hyphen"
+                "'" -> "apostrophe"
+                " " -> "space"
+                "," -> "comma"
+                else -> value
+            }
             tile.contentDescription = "Position " + (index+1) + if (hint.isEmpty()) ", any letter"
-                else ", include " + rule.include + ", exclude " + rule.exclude
+                else ", include " + spoken(rule.include) + ", exclude " + spoken(rule.exclude)
             tile.setOnClickListener { edit(index) }
             line.addView(tile,LinearLayout.LayoutParams(edge,edge).apply {
                 setMargins(context.dp(3),context.dp(3),context.dp(3),context.dp(3))
@@ -171,9 +187,29 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
     private fun edit(index: Int) {
         val rule = rules[index]
         val fields = context.column(16)
-        fields.label("Separate letters with commas, like a,e,i. Leave both blank for any letter.",14,R.color.muted)
-        val yes = fields.field("Include letters", rule.include.toList().joinToString(","))
-        val no = fields.field("Exclude letters", rule.exclude.toList().joinToString(","))
+        fields.label("One character per square. Separate choices with commas, like a,é,-. Type space for a gap or comma for a comma. Leave empty for any character.",14,R.color.muted)
+        val yes = fields.field("Include letters", rule.include.toList().joinToString(",") { it.positionName() })
+        val no = fields.field("Exclude letters", rule.exclude.toList().joinToString(",") { it.positionName() })
+        fun addSymbol(value: String) {
+            val input = if (no.hasFocus()) no else yes
+            val current = input.text.toString().trim().trimEnd(',')
+            input.setText(if (current.isEmpty()) value else "$current,$value")
+            input.setSelection(input.text?.length ?: 0)
+        }
+        val symbols = fields.row()
+        for ((name,token) in listOf("Hyphen" to "-", "Apostrophe" to "'", "Space" to "space")) {
+            symbols.action(name) { addSymbol(token) }.apply {
+                textSize = 12f
+                setPadding(context.dp(2),0,context.dp(2),0)
+            }
+        }
+        val types=fields.row()
+        for ((label,letters) in listOf("Vowels" to "aeiou","Consonants" to "bcdfghjklmnpqrstvwxyz","Digits" to "0123456789")) {
+            types.action(label) { addSymbol(letters.toList().joinToString(",")) }.apply {
+                textSize = 11f
+                setPadding(0,0,0,0)
+            }
+        }
         val error = fields.label("",14,R.color.accent).apply { visibility = View.GONE }
         val title = "Position " + (index+1)
         val dialog = if (preview != null) null else MaterialAlertDialogBuilder(context).setTitle(title)
@@ -214,7 +250,7 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
                 val current=query?.invoke() ?: return@setOnClickListener
                 if(host==null) return@setOnClickListener
                 val mask=snapshot().toMutableList().apply { set(index,LetterRule()) }
-                val basic=current.copy(text=mask.joinToString("") { it.token() },positions=mask)
+                val basic=current.copy(text=mask.joinToString("") { it.token() },positions=mask,extended=current.usesExtra())
                 picker.isEnabled=false
                 picker.text="Counting matches…"
                 job=host.lifecycleScope.launch {
@@ -236,11 +272,13 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
                         select(yes)
                         val group=com.google.android.material.chip.ChipGroup(context)
                         fields.addView(group)
-                        for(i in counts.indices.sortedByDescending { counts[it] }) {
-                            val letter=('a'+i).toString()
+                        val options = (('a'..'z').toSet() + counts.keys).filter { it.allowedSymbol() || it in "?*" }
+                        for (symbol in options.sortedByDescending { counts[it] ?: 0 }) {
+                            val letter = symbol.positionName()
+                            val total = counts[symbol] ?: 0
                             group.addView(com.google.android.material.chip.Chip(context).apply {
-                                text=letter.uppercase()+" · "+counts[i]
-                                isEnabled=counts[i]>0
+                                text=letter.uppercase()+" · "+total
+                                isEnabled=total>0
                                 setOnClickListener {
                                     fun read(input:android.widget.EditText) = input.text.toString().lowercase()
                                         .split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()

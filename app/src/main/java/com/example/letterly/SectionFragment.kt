@@ -175,7 +175,7 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
 
     private fun updateHints(screen: Screen.Matches) {
         if (mode != Mode.PATTERN || screen.page.counting || screen.query.variable ||
-            screen.query.text.isEmpty() || '*' in screen.query.text) return
+            screen.query.text.isEmpty() || '*' in screen.query.text.replace("[*]","")) return
         hints = host.lifecycleScope.launch {
             // Let the first frame draw before starting the optional letter counts.
             kotlinx.coroutines.delay(100)
@@ -227,7 +227,7 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
                 if (screen.hint != null) {
                     summary.label(screen.hint,16,R.color.accent,true).layoutParams = LinearLayout.LayoutParams(0,-2,2f)
                     if (screen.hint!="Suggestions") summary.action("Add word") { host.editWord(screen.query.text) }
-                    list.adapter = WordAdapter(vm.words,screen) { word ->
+                    list.adapter = WordAdapter(vm.words,screen) { word,_ ->
                         editor?.dictionaryField?.setText(word)
                         host.hideKeyboard()
                         vm.search(Search(Mode.DICTIONARY,word))
@@ -273,7 +273,7 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
                     }
                 }
                 summary.resultAction("Export", R.drawable.ic_export_list) { host.export(screen.query) }
-                list.adapter = WordAdapter(vm.words,screen) { host.openWord(it,screen.query) }
+                list.adapter = WordAdapter(vm.words,screen) { word,index -> host.openWord(word,screen.query,index) }
                 val state = vm.scrollStates.remove(mode)
                 if (state != null) list.layoutManager?.onRestoreInstanceState(state)
                 else list.scrollToPosition(0)
@@ -291,7 +291,7 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
             .setPositiveButton("Filter",null).show()
         dialog.getButton(-1).setOnClickListener {
             val value=input.text.toString().trim().lowercase()
-            if(value.any { it !in 'a'..'z' }) input.error="Use only letters A–Z."
+            if (patternKey(value).any { !it.allowedSymbol() }) input.error="Use letters, numbers or punctuation."
             else { dialog.dismiss(); vm.search(query.copy(within=value),false) }
         }
     }
@@ -374,6 +374,19 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
             val today=dailyWord()
             form.action("Word of the day · $today",true) { host.openWord(today) }
             if (items.isNotEmpty()) form.action("Practice saved words") { host.practice(items) }
+            val meanings=vm.library.list("meanings")
+            if(meanings.isNotEmpty()) {
+                val cards=meanings.map { org.json.JSONArray(it).run { StudyItem(getString(0),getString(1),optString(2)) } }
+                form.action("Saved meanings · ${cards.size}") {
+                    MaterialAlertDialogBuilder(host).setTitle("Saved meanings")
+                        .setItems(cards.map { it.word+" — "+it.gloss }.toTypedArray()) { _,i ->
+                            MaterialAlertDialogBuilder(host).setTitle(cards[i].word)
+                                .setMessage(org.json.JSONArray(meanings[i]).run { (1 until length()).joinToString("\n\n") { getString(it) } })
+                                .setPositiveButton("Open word") { _,_ -> host.openWord(cards[i].word) }
+                                .setNeutralButton("Remove") { _,_ -> vm.library.record("meanings",meanings[i],true); refreshSaved() }.show()
+                        }.setPositiveButton("Practice") { _,_ -> host.review(cards) }.show()
+                }
+            }
             for (name in vm.library.list("collections")) {
                 val group=vm.library.list("group:$name")
                 if (group.isEmpty()) continue

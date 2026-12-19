@@ -73,12 +73,22 @@ def check_all_records(db):
 
 def verify(db):
     assert db.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+    # The additive pattern index changes the package schema, not the block format.
+    assert meta["schema"] == 5
+    assert db.execute("SELECT count(*) FROM clues").fetchone()[0] == meta["clues"]
+    assert db.execute("SELECT 1 FROM pattern_extra WHERE grid='motherinlaw' AND grid_size=11").fetchone()
+    assert db.execute("SELECT 1 FROM clues JOIN words ON id=doc WHERE word='crane' AND term='machine'").fetchone()
+    assert db.execute("SELECT 1 FROM phones WHERE word='cat' AND length(stresses)=1").fetchone()
     assert db.execute('PRAGMA user_version').fetchone() == (3,)
     counts = [db.execute('SELECT count(*) FROM ' + table).fetchone()[0] for table in ('words','details')]
     assert counts == [meta['words'], meta['cards']]
     assert db.execute("SELECT count(*) FROM extra").fetchone()[0] == meta["extra"]
+    assert db.execute("SELECT count(*) FROM pattern_extra").fetchone()[0] == meta["extra"]
+    assert not db.execute("""SELECT 1 FROM pattern_extra p LEFT JOIN extra e ON p.title=e.word
+        WHERE p.size!=length(p.word) OR e.word IS NULL LIMIT 1""").fetchone()
     for name in ("ice cream","New York","café","don't","mother-in-law","Bangladesh"):
-        assert db.execute("SELECT 1 FROM extra WHERE word=?", (name,)).fetchone(), name
+        assert db.execute("SELECT 1 FROM pattern_extra WHERE size=? AND word=? AND title=?",
+                          (len(name), name.lower(), name)).fetchone(), name
     assert db.execute('SELECT max(size) FROM words').fetchone()[0] > 32
     assert not db.execute('SELECT 1 FROM sounds WHERE phones!=length(code)').fetchone()
     print('Words and details:', counts)

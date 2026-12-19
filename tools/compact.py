@@ -206,6 +206,8 @@ def pack(path, info):
                 if word!=form and re.fullmatch("[a-z]+",form):
                     db.execute("INSERT OR IGNORE INTO variants VALUES(?,?)",(form,word))
     add_search_indexes(db)
+    from discovery import add_discovery
+    add_discovery(db, WORK, ranks, info)
     db.commit()
     assert db.execute("PRAGMA main.integrity_check").fetchone()[0] == "ok"
     assert db.execute("SELECT max(length(payload)) FROM blocks").fetchone()[0] < 1000000
@@ -233,7 +235,7 @@ def publish(dest,info,source):
     for obsolete in ASSETS.glob("lexicon.*.ldat"):
         if int(obsolete.name.split(".")[1]) >= chunks:
             obsolete.unlink()
-    info.update(schema=3, wordfreq="3.1.1", frequencyHash=source, bytes=dest.stat().st_size,
+    info.update(schema=5, wordfreq="3.1.1", frequencyHash=source, bytes=dest.stat().st_size,
                 sha256=digest.hexdigest(),chunks=chunks)
     (ASSETS/"lexicon.meta").write_text(json.dumps(info,indent=2),encoding="utf8")
     print(info)

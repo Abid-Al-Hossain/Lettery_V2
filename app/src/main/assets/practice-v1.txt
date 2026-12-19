@@ -1,0 +1,72 @@
+calm|adjective|free from worry or excitement|relaxed|anxious|Her voice stayed ~ even when the lights went out.
+brave|adjective|willing to face danger|courageous|cowardly|It was ~ of Noor to enter the burning barn.
+tiny|adjective|extremely small|minute|huge|Through the lens we could see a ~ insect on the leaf.
+damp|adjective|slightly wet|moist|dry|The towel was still ~ after an hour on the line.
+swift|adjective|moving at great speed|rapid|slow|The ~ current carried our boat downstream in minutes.
+dim|adjective|giving very little light|faint|bright|We could barely read by the ~ light of the candle.
+kind|adjective|showing care for others|caring|cruel|It was ~ of you to walk our neighbour home.
+rough|adjective|having an uneven surface|coarse|smooth|Sand the ~ edges before painting the chair.
+deep|adjective|extending far below the surface|profound|shallow|Divers needed special equipment to reach the bottom of the ~ lake.
+empty|adjective|containing nothing|vacant|full|After the last passenger left, the bus was ~.
+begin|verb|to take the first step in a process|start|finish|We will ~ the rehearsal once the musicians arrive.
+hide|verb|to keep something out of sight|conceal|reveal|We used a curtain to ~ the boxes from our guests.
+mend|verb|to fix something broken|repair|break|I used a needle and thread to ~ the torn sleeve.
+push|verb|to press something away from you|shove|pull|You must ~ the gate away from you to open it.
+save|verb|to keep money for later|reserve|spend|I plan to ~ half my wages for college.
+raise|verb|to move something upwards|lift|lower|Please ~ the flag to the top of the pole.
+join|verb|to bring separate parts together|connect|separate|We used metal clips to ~ the two lengths of wire.
+rest|verb|to stop working to regain strength|relax|work|After carrying the bags uphill, we stopped to ~.
+gift|noun|something given freely to another person|present||My aunt wrapped the ~ in silver paper for my birthday.
+path|noun|a narrow track for walking|trail||A winding ~ led us through the woods to the lake.
+storm|noun|a period of violent weather|tempest||The ~ tore tiles off the roof and flooded the road.
+joy|noun|a feeling of great happiness|delight|sorrow|The crowd shouted with ~ when the final goal went in.
+truth|noun|a statement that agrees with the facts|fact|lie|The camera footage finally revealed the ~ about the accident.
+noise|noun|a loud or unwanted sound|din|silence|The ~ of the drills made conversation impossible.
+fragile|adjective|easily damaged or broken|delicate|sturdy|We packed the ~ glass bowls in layers of paper.
+brief|adjective|lasting only a short time|short|lengthy|A ~ shower interrupted the match for just two minutes.
+ancient|adjective|belonging to the distant past|age-old|modern|Archaeologists uncovered an ~ city buried beneath the sand.
+eager|adjective|very interested and ready to act|keen|reluctant|The students were ~ to try out the new telescope.
+scarce|adjective|available in insufficient quantities|limited|plentiful|Fresh vegetables became ~ when the roads flooded.
+vivid|adjective|intensely bright in colour|brilliant|dull|One ~ red flower stood out against the grey stone.
+annual|adjective|happening once a year|yearly||Our ~ festival takes place every November.
+remote|adjective|situated far from centres of population|distant|nearby|The ~ village was a day’s walk from the nearest road.
+precise|adjective|exact in measurement or detail|accurate|imprecise|The engineer needed a ~ measurement down to the millimetre.
+steady|adjective|firm and free from shaking|stable|unsteady|Keep the camera ~ while you take the photograph.
+expand|verb|to become larger in size|enlarge|shrink|The balloon will ~ as more air enters it.
+permit|verb|to give permission for an action|allow|forbid|Park rules ~ camping only in marked areas.
+gather|verb|to bring scattered items together|collect|scatter|We need to ~ the fallen apples before dusk.
+reduce|verb|to make an amount smaller|decrease|increase|Insulation can ~ the amount of heat lost through a roof.
+accept|verb|to agree to take something offered|receive|refuse|Will you ~ the award on behalf of your team?
+reveal|verb|to make something previously secret known|disclose|conceal|The judge will ~ the winner at noon.
+depart|verb|to leave a place on a journey|leave|arrive|The last train will ~ from platform six at midnight.
+protect|verb|to keep safe from harm|guard|endanger|Thick gloves help ~ hands from sharp thorns.
+harbour|noun|a sheltered stretch of water where ships can anchor|port||Fishing boats returned to the ~ before the storm.
+summit|noun|the highest point of a mountain|peak|base|We reached the snowy ~ after a six-hour climb.
+profit|noun|money left after costs are paid|gain|loss|After paying all expenses, the shop made a small ~.
+courage|noun|the ability to act despite fear|bravery|cowardice|It took ~ to admit the error in front of the class.
+drought|noun|a long period without enough rain|dry spell||Months of ~ left the riverbed cracked and dusty.
+shelter|noun|a place offering protection from danger or weather|refuge||We found ~ from the hail under a stone arch.
+meticulous|adjective|extremely careful about small details|thorough|careless|The archivist kept ~ records of every document’s origin.
+transient|adjective|present for a short time before disappearing|temporary|permanent|The rainbow was a ~ sight that faded within seconds.
+abundant|adjective|existing in very large quantities|plentiful|scarce|After the rains, fresh water was ~ throughout the valley.
+ambiguous|adjective|open to more than one interpretation|unclear|unambiguous|The ~ instructions led two teams to different conclusions.
+resilient|adjective|able to recover after difficulty|adaptable|fragile|The ~ community rebuilt its school within weeks of the flood.
+impartial|adjective|treating opposing sides without favour|unbiased|biased|An ~ referee must apply the same rules to both teams.
+obsolete|adjective|no longer used because something newer has replaced it|outdated|current|The factory retired its ~ machinery after a century of service.
+plausible|adjective|seeming reasonable or believable|credible|implausible|The detective demanded a ~ explanation for the missing keys.
+reluctant|adjective|unwilling or hesitant to act|hesitant|eager|He was ~ to lend his bicycle after the previous accident.
+intricate|adjective|made of many complex connected details|complex|simple|The carpet featured an ~ pattern of interlocking vines.
+diminish|verb|to become less intense|lessen|intensify|The sound began to ~ as the train moved away.
+accelerate|verb|to increase speed|quicken|decelerate|The driver began to ~ after joining the motorway.
+contradict|verb|to state the opposite of a claim|dispute|confirm|The photographs ~ the witness’s account of an empty street.
+preserve|verb|to keep something safe from decay|conserve|destroy|A dry room helps ~ the library’s oldest manuscripts.
+relinquish|verb|to give up possession or control|surrender|retain|The captain agreed to ~ command to her deputy.
+prohibit|verb|to formally prevent an activity by rule|ban|permit|Local regulations ~ fishing during the breeding season.
+anticipate|verb|to expect something before it happens|foresee||The organisers ~ a large crowd because tickets sold out.
+exaggerate|verb|to describe something as greater than it is|overstate|understate|A narrow graph scale can ~ a slight change in prices.
+consensus|noun|general agreement among a group|accord|disagreement|After hours of debate the committee reached a ~ on funding.
+disparity|noun|a noticeable difference in amount or quality|gap|parity|The report highlighted a growing ~ between rural and urban wages.
+incentive|noun|something that motivates a particular action|motivation|deterrent|The fare discount gave commuters an ~ to travel earlier.
+obstacle|noun|something that blocks progress|barrier|aid|A fallen tree was the only ~ between us and the bridge.
+abundance|noun|a quantity greater than what is needed|plenty|shortage|An ~ of wild berries attracted birds to the garden.
+integrity|noun|the quality of being honest and principled|honesty|dishonesty|She showed ~ by refusing to alter the figures.

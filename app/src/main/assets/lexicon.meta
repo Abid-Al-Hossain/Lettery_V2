@@ -1,13 +1,13 @@
 {
-  "extra": 610570,
+  "extra": 643920,
   "wordnet": "https://en-word.net/static/english-wordnet-2025.xml.gz",
   "wordnetHash": "9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe",
-  "words": 780508,
-  "cards": 778127,
+  "words": 781771,
+  "cards": 779491,
   "tiers": {
     "0": 82154,
     "1": 50892,
-    "2": 647462
+    "2": 648725
   },
   "source": "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz",
   "sourceHash": "4d03b6cba283744756c57ff661c2c6cbfe34fcf8ff513a966576cf7d97e91a99",
@@ -21,17 +21,18 @@
   "attributedHash": "e6e5569bfd078aed816ad7670333e4241b59373014a39783a347d232e7b4d7f3",
   "wikipediaSource": "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/main/20231101.simple/train-00000-of-00001.parquet",
   "wikipediaHash": "31bded16768a47c286becd292079122f5d7d4397a17b87d4250a00ccd581e6f0",
-  "usageWords": 215310,
+  "usageWords": 221815,
   "usageSources": {
-    "by": 79754,
-    "cc0": 16197,
-    "simple": 100897,
-    "wiki": 18462
+    "by": 82299,
+    "cc0": 16495,
+    "simple": 104139,
+    "wiki": 18882
   },
-  "schema": 3,
+  "clues": 15548279,
+  "schema": 5,
   "wordfreq": "3.1.1",
   "frequencyHash": "dffae8066b78dce0a6667cf5f58e567054f902674667090a7ac8a8a44628b05c",
-  "bytes": 320770048,
-  "sha256": "84ee3e927760330861f74c6ed686aaf4caa052347a7bd6ca040286bfd2292060",
-  "chunks": 10
+  "bytes": 781193216,
+  "sha256": "17599e406651e9b56b1c24a2358ff256538e745f25f87fb39e437e5d2d469b09",
+  "chunks": 24
 }

@@ -39,30 +39,62 @@ private fun related(mode: Mode, word: String): Plan {
     return Plan("word IN ($statement) AND word<>?", listOf(word,word), "tier, word")
 }
 
+internal fun patternKey(value: String): String =
+    java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC).lowercase()
+        .map { when (it) {
+            '‑','‐','–','—','−' -> '-'
+            '‘','’' -> '\''
+            '␣' -> ' '
+            else -> it
+        } }.joinToString("")
+
+internal fun Char.positionName() = when (this) {
+    ' ' -> "space"
+    ',' -> "comma"
+    else -> toString()
+}
+
+internal fun Char.allowedSymbol() = isLetterOrDigit() ||
+    category == CharCategory.NON_SPACING_MARK || category == CharCategory.OTHER_SYMBOL ||
+    category == CharCategory.CURRENCY_SYMBOL || this in " -'.,/&+():;!@#%_~\$\"·`♭♯′…"
+
 data class LetterRule(val include: String = "", val exclude: String = "") {
-    fun token() = when {
-        include.length == 1 -> include
-        include.isNotEmpty() -> "[$include]"
-        exclude.isNotEmpty() -> "[^$exclude]"
-        else -> "?"
+    fun token(): String {
+        val value = include.ifEmpty { exclude }
+        // Keep hyphen last inside SQLite GLOB sets so a literal cannot become a range.
+        val symbols = value.replace(' ', '␣').replace("-","") + if ('-' in value) "-" else ""
+        return when {
+            symbols.isEmpty() -> "?"
+            include.isEmpty() -> "[^$symbols]"
+            symbols.length == 1 && symbols[0] !in "?*" -> symbols
+            else -> "[$symbols]"
+        }
     }
     companion object {
         fun fromToken(token: String): LetterRule {
-            val letters = token.filter { it in 'a'..'z' }
-            return if ('^' in token) LetterRule(exclude = letters) else LetterRule(letters)
+            if (token == "?" || token == "*") return LetterRule()
+            val letters = patternKey(token.removeSurrounding("[","]"))
+            return if (letters.startsWith("^")) LetterRule(exclude = letters.drop(1)) else LetterRule(letters)
         }
         fun parse(allowed: String, banned: String): LetterRule {
             fun clean(input: String): String {
-                if (input.isBlank()) return ""
-                val letters = input.lowercase().split(',').map { it.trim() }
-                require(letters.all { it.length == 1 && it.first() in 'a'..'z' }) {
-                    "Separate letters with commas, like a,e,i."
-                }
-                return letters.distinct().joinToString("")
+                if (input.isEmpty()) return ""
+                if (input == ",") return ","
+                if (input.isBlank()) return " "
+                return input.split(',').map { item ->
+                    val symbol = when (val v = patternKey(item.trim())) {
+                        "space" -> ' '
+                        "comma" -> ','
+                        else -> v.singleOrNull()
+                    }
+                    require(symbol != null && (symbol.allowedSymbol() || symbol in "?*")) {
+                        "Use commas between choices, like a,é,-,space."
+                    }
+                    symbol
+                }.distinct().joinToString("")
             }
             val rule = LetterRule(clean(allowed), clean(banned))
-            require(rule.include.none { it in rule.exclude }) { "A letter cannot be both allowed and excluded." }
-            require(rule.exclude.length < 26) { "Leave at least one possible letter." }
+            require(rule.include.none { it in rule.exclude }) { "A character cannot be both allowed and excluded." }
             return rule
         }
     }
@@ -88,20 +120,45 @@ data class Search(
     val positions: List<LetterRule> = emptyList(),
     val variable: Boolean = false,
     val repeatAt:String = "",
-    val within:String = ""
+    val within:String = "",
+    val extended: Boolean = false,
+    val filters: WordFilters = WordFilters()
 )
 
-data class Plan(val where: String, val args: List<String>, val order: String, val lookup: String? = null) {
+data class Plan(val where: String, val args: List<String>, val order: String, val lookup: String? = null,
+                val extended: Boolean = false, val grid: Boolean = false) {
     fun ordered() = if (order=="tier, word") copy(order="pop, tier, word").select() else select()
     fun select(columns: String = "word") = "SELECT $columns FROM words WHERE $where ORDER BY $order"
 }
 
+internal val noDuplicates = ('a'..'z').joinToString(" AND ") { "instr(signature,'$it$it') = 0" }
+
+internal fun Search.usesExtra(query: String = patternKey(text.trim())) = mode == Mode.PATTERN && (extended || filters.wider ||
+    query.any { it !in 'a'..'z' && it !in "?*[]^" } || "[?]" in query || "[*]" in query ||
+    listOf(prefix,suffix,contains,within).any { field -> field.lowercase().any { it !in 'a'..'z' } } ||
+    positions.any { rule -> (rule.include + rule.exclude).any { it !in 'a'..'z' } })
+
 object Matcher {
-    private val symbols = Regex("""\[\^?[a-z]+\]|[a-z?*]""")
     fun slots(pattern: String): List<String> {
-        val parts = symbols.findAll(pattern.lowercase()).map { it.value }.toList()
-        require(parts.joinToString("") == pattern.lowercase()) {
-            "Use letters, ? for one space, * for a gap, or sets like [ae] and [^s]."
+        val text = patternKey(pattern)
+        val parts = mutableListOf<String>()
+        var i = 0
+        while (i < text.length) {
+            val c = text[i++]
+            if (c == '[') {
+                val end = text.indexOf(']',i)
+                require(end > i) { "Close each set, like [ae] or [^s]." }
+                val rule = LetterRule.fromToken(text.substring(i-1,end+1))
+                val chars = rule.include + rule.exclude
+                require(chars.isNotEmpty() && chars.all { it.allowedSymbol() || it in "?*" }) {
+                    "Use characters such as [ae-] or [^s] in a set."
+                }
+                parts.add(rule.token().replace('␣',' '))
+                i = end+1
+            } else {
+                require(c.allowedSymbol() || c in "?*") { "Use letters, digits, punctuation, ? or *." }
+                parts.add(c.toString())
+            }
         }
         require(parts.size <= MAX_LETTERS && parts.count { it == "*" } <= 1) {
             "Use up to $MAX_LETTERS positions and at most one *."
@@ -126,15 +183,17 @@ object Matcher {
             return input.toIntOrNull()?.takeIf { it in min..MAX_LETTERS }
                 ?: throw IllegalArgumentException("Enter a number from $min to $MAX_LETTERS.")
         }
-        val query = text.trim().lowercase()
+        val query = if (mode == Mode.PATTERN) patternKey(text.trim()) else text.trim().lowercase()
+        val wide = usesExtra(query)
+        if (wide) require(tier == 2) { "Choose All vocabulary for names and punctuation." }
         if (mode == Mode.DICTIONARY) {
             require(query.isNotEmpty() && query.length<=960) { "Enter a word or phrase." }
             return Plan("word = ?", listOf(query), "word", lookup = headword(text))
         }
         fun Plan.narrow():Plan {
-            val needle=within.trim().lowercase()
+            val needle=patternKey(within.trim())
             if (needle.isEmpty()) return this
-            require(needle.all { it in 'a'..'z' }) { "Use A–Z to narrow the list." }
+            require(needle.all { it.allowedSymbol() }) { "Use letters, numbers or punctuation." }
             return copy(where="("+where+") AND instr(word,?)>0",args=args+needle)
         }
         if (mode.tool) {
@@ -152,15 +211,25 @@ object Matcher {
         when (mode) {
             Mode.PATTERN -> {
                 val parts = slots(query)
-                if ("*" !in parts && parts.isNotEmpty()) {
+                val fixed = "*" !in parts && parts.isNotEmpty()
+                if (fixed) {
                     require(parts.size in low..high) { "The length range excludes your pattern." }
                     terms += "size = " + parts.size
                 }
-                if ("*" in parts && parts.size > 1) {
-                    // Even without literal letters, each ? consumes exactly one position.
-                    terms += "size >= " + (parts.size - 1)
+                if ("*" in parts && parts.size > 1) terms += "size >= " + (parts.size - 1)
+                if (filters.grid) require(parts.none { it.any { c -> c in "- '." } }) {
+                    "Crossword counts letters only. Clear separator rules or switch to exact positions."
                 }
-                if (query.any { it != '?' && it != '*' }) condition("word GLOB ?",query)
+                if (filters.alternative.isNotBlank()) {
+                    val options = filters.alternative.split('|').map { slots(it.trim()) }
+                    require(fixed && options.size<=8 && options.all { it.size==parts.size && "*" !in it }) {
+                        "Use up to eight alternatives with the same number of squares. Separate them with |."
+                    }
+                    val all = listOf(parts)+options
+                    terms += all.joinToString(" OR ","(",")") { "word GLOB ?" }
+                    values.addAll(all.map { it.joinToString("") })
+                } else if (query.any { it != '?' && it != '*' }) condition("word GLOB ?",parts.joinToString(""))
+                if (filters.active) filters.conditions(terms,values,if(fixed) parts.size else high)
             }
             Mode.ANAGRAM -> {
                 val rack = query.replace(" ", "")
@@ -184,7 +253,7 @@ object Matcher {
         if (repeatAt.isNotBlank()) {
             require(!unique) { "Equal positions require repeated letters. Turn off No repeated letters." }
             for (group in repeatAt.split('/')) {
-                val limit=if (mode==Mode.PATTERN && '*' !in query && query.isNotEmpty()) slots(query).size else high
+                val limit=if (mode==Mode.PATTERN && "*" !in slots(query) && query.isNotEmpty()) slots(query).size else high
                 val positions=group.split(',').map { token ->
                     token.trim().toIntOrNull()?.takeIf { it in 1..limit }
                         ?: throw IllegalArgumentException("Use positions from 1 to $limit, like 2,4.")
@@ -201,12 +270,18 @@ object Matcher {
             terms += if (n == 1) "instr(word,'$c') > 0" else count(c) + " >= $n"
         }
         if (banned.isNotEmpty()) condition("word NOT GLOB ?", "*[" + banned.joinToString("") + "]*")
-        if (prefix.isNotBlank()) condition("word GLOB ?", letters(prefix) + "*")
-        if (suffix.isNotBlank()) condition("word GLOB ?", "*" + letters(suffix))
-        if (contains.isNotBlank()) condition("instr(word,?) > 0", letters(contains))
+        fun sequence(input: String): String {
+            if (mode != Mode.PATTERN) return letters(input)
+            val key = patternKey(input)
+            require(key.length <= MAX_LETTERS && key.all { it.allowedSymbol() }) { "Check the letters or punctuation in your sequence." }
+            return key
+        }
+        if (prefix.isNotBlank()) condition("word GLOB ?", sequence(prefix) + "*")
+        if (suffix.isNotBlank()) condition("word GLOB ?", "*" + sequence(suffix))
+        if (contains.isNotBlank()) condition("instr(word,?) > 0", sequence(contains))
         if (unique) {
             // The signature is sorted, so duplicates must be neighbours.
-            terms += ('a'..'z').joinToString(" AND ") { "instr(signature,'$it$it') = 0" }
+            terms += noDuplicates
         }
         if (vowels.isNotBlank()) {
             terms += "aeiou".map { count(it) }.joinToString("+") + " = " + number(vowels, 0, 0)
@@ -221,24 +296,29 @@ object Matcher {
                 terms += count(token.first()) + " = " + number(token.drop(1), 0, 0)
             }
         }
-        require(query.isNotBlank() || listOf(required,excluded,prefix,suffix,contains,minimum,maximum,
+        require(query.isNotEmpty() || filters.active || listOf(required,excluded,prefix,suffix,contains,minimum,maximum,
             vowels,counts).any { it.isNotBlank() } || unique || part > 0 || repeatAt.isNotBlank()) {
             "Type a pattern, add positions or choose filters."
         }
-        Plan(terms.joinToString(" AND ").ifEmpty { "1" }, values, if (alphabetical) "word" else "tier, word").narrow()
+        Plan(terms.joinToString(" AND ").ifEmpty { "1" }, values, if (alphabetical) "word" else "tier, word", extended = wide, grid = filters.grid).narrow()
     }
 }
 
-internal fun Search.explain(word:String):String = buildString {
-    append(word.length).append(" letters · ").append(word.count { it in "aeiou" }).append(" vowels")
+internal fun Search.explain(title:String):String = buildString {
+    val word = if (filters.grid) gridKey(title) else patternKey(title)
+    append(word.length).append(if (word.all { it.isLetter() }) " letters · " else " positions · ").append(word.lowercase().count { it in "aeiou" }).append(" vowels")
     if(mode==Mode.ANAGRAM) append("\nTiles: ").append(text)
     if(mode==Mode.PATTERN) {
         val mask=Matcher.slots(text)
+        if (filters.alternative.isNotBlank()) {
+            append("\nMatches one of the selected patterns.").append("\n").append(description())
+            return@buildString
+        }
         val star=mask.indexOf("*")
         mask.forEachIndexed { i,token ->
             if (token!="?" && token!="*") {
                 val at=if(star>=0 && i>star) word.length-mask.size+i else i
-                append("\nPosition ").append(at+1).append("  ·  ").append(word.getOrNull(at)).append(" matches ").append(token)
+                append("\nPosition ").append(at+1).append("  ·  ").append(word.getOrNull(at)?.positionName()).append(" matches ").append(token.replace(" ","␣"))
             }
         }
     }

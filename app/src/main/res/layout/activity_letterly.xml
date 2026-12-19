@@ -12,6 +12,9 @@
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:id="@+id/brand" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:text="@string/app_name" android:textColor="#FFFFFF"
             android:letterSpacing="-0.04" android:textSize="27sp"/>
+        <ImageButton android:id="@+id/playLearn" android:layout_width="48dp" android:layout_height="48dp"
+            android:contentDescription="@string/play_learn" android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_play_learn"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/tour"
             android:textColor="#FFFFFF" style="@style/SmallAction" android:text="@string/tour"/>
         <ImageButton android:id="@+id/options" android:layout_width="48dp" android:layout_height="48dp"

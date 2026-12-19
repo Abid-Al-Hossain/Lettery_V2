@@ -28,6 +28,7 @@ class OfflineTest {
     private val original = tours.all
 
     @Before fun isolateGuides() {
+        if(context.packageName.endsWith(".guide")) check(context.look.edit().clear().commit())
         tours.edit().apply { Mode.entries.forEach { putBoolean(it.name,true) } }.commit()
     }
 
@@ -275,6 +276,517 @@ class OfflineTest {
         }
     }
 
+    @Test fun hyphenSquareAndExtendedCards() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            onView(withHint("Word size")).perform(replaceText("5"),closeSoftKeyboard())
+            onView(withText("Set size")).perform(click())
+            onView(withContentDescription("Position 3, any letter")).perform(scrollTo(),click())
+            onView(withText("Hyphen")).perform(click())
+            onView(withHint("Include letters")).check(matches(withText("-")))
+            onView(withText("Apply")).perform(click())
+            submit(scenario)
+            waitFor(scenario) { current(it)?.query?.text == "??-??" && current(it)?.page?.counting == false }
+            scenario.onActivity { host ->
+                val rows = current(host)!!.page.rows
+                assertTrue(current(host)!!.page.total == 153 && rows.all { patternKey(it)[2]=='-' })
+            }
+            if (InstrumentationRegistry.getArguments().getString("captureReadme")=="true") {
+                Thread.sleep(400)
+                lateinit var window: android.view.Window
+                scenario.onActivity { window = it.window }
+                ReadmeScreens().captureWindow(window,java.io.File(context.cacheDir,"readme/hyphen.png").apply { parentFile?.mkdirs() })
+            }
+            onView(withContentDescription("Position 3, include hyphen, exclude ")).perform(scrollTo(),click())
+            onView(withHint("Include letters")).perform(replaceText(""),closeSoftKeyboard())
+            onView(withHint("Exclude letters")).perform(click(),closeSoftKeyboard())
+            onView(withText("Apostrophe")).perform(scrollTo(),click())
+            onView(withText("Space")).perform(scrollTo(),click())
+            onView(withHint("Exclude letters")).check(matches(withText("',space")))
+            onView(withText("Cancel")).perform(click())
+        }
+    }
+
+    @Test fun widerVocabularySwitchAndBack() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            onView(withHint("Word size")).perform(replaceText("5"),closeSoftKeyboard())
+            onView(withText("Set size")).perform(click())
+            onView(allOf(withText("More filters"),isDisplayed())).perform(click())
+            for (enabled in listOf(true,false)) {
+                val label = "Include names, spaces and punctuation"
+                // Wait for both the expanding form and its scroll animation to settle.
+                var stable = 0
+                val last = android.graphics.Rect()
+                waitFor(scenario) { host ->
+                    val pane = host.pane() ?: return@waitFor false
+                    val toggle = pane.findViewWithTag<View>(label) ?: return@waitFor false
+                    if (!toggle.isLaidOut || toggle.height == 0) return@waitFor false
+                    val area = pane.findViewById<android.widget.ScrollView>(R.id.scroll)
+                    val bounds = android.graphics.Rect()
+                    toggle.getDrawingRect(bounds)
+                    area.offsetDescendantRectToMyCoords(toggle, bounds)
+                    area.scrollTo(0, bounds.centerY() - area.height / 2)
+                    val visible = android.graphics.Rect()
+                    val shown = toggle.getGlobalVisibleRect(visible) && visible.height() == toggle.height &&
+                        visible.width() == toggle.width && (toggle.parent as View).alpha >= 0.99f
+                    stable = if (shown && last == visible) stable + 1 else 0
+                    last.set(visible)
+                    stable >= 3
+                }
+                onView(withText(label)).perform(click()).check(matches(if (enabled) isChecked() else isNotChecked()))
+                submit(scenario)
+                waitFor(scenario) { current(it)?.query?.extended == enabled && current(it)?.page?.counting == false }
+                scenario.onActivity { host ->
+                    assertTrue(current(host)!!.page.total == if (enabled) 48268 else 22888)
+                }
+            }
+        }
+    }
+
+    @Test fun expandedPatternAndCard() = kotlinx.coroutines.runBlocking {
+        val repo = WordRepository(context)
+        repo.open { }
+        try {
+            val standard = repo.count(Matcher.compile(Search(text="?????")))
+            assertTrue(standard==22888)
+            val cold = mutableListOf<Long>()
+            val warm = mutableListOf<Long>()
+            val sample = repo.page(Matcher.compile(Search(text="?????")),0,null).rows
+            for (title in sample) {
+                val start = System.nanoTime()
+                val first = repo.card(title)
+                val split = System.nanoTime()
+                val second = repo.card(title)
+                val end = System.nanoTime()
+                assertTrue(first === second)
+                cold.add((split-start)/1000)
+                warm.add((end-split)/1000)
+            }
+            val timing = listOf(cold,warm).joinToString { "${it.size} reads, median ${it.sorted()[it.size/2]} us, p95 ${it.sorted()[it.size*95/100]} us" }
+            java.io.File(context.cacheDir,"card-timing.txt").writeText(timing)
+            val wide = Search(text="?????", extended=true)
+            assertTrue(decode(wide.encode()) == wide && repo.count(Matcher.compile(wide)) > standard)
+            for ((pattern,title) in listOf("mother‑in-law" to "mother-in-law", "ice␣cream" to "ice cream",
+                    "don’t" to "don't", "CAFÉ" to "café", "new york" to "New York", "mother[a-]in-law" to "mother-in-law")) {
+                val search=Search(text=pattern)
+                assertTrue(search.conflict()==null)
+                val plan=Matcher.compile(search)
+                assertTrue(title in repo.page(plan,0,null).rows)
+                val out=java.io.ByteArrayOutputStream()
+                repo.export(plan,out)
+                assertTrue(title in out.toString("UTF-8").lines())
+                val card=repo.card(title)
+                assertTrue(card.entries.isNotEmpty() && card === repo.card(title))
+            }
+            assertTrue((repo.distribution(Search(text="mother?in-law"))[6]['-'] ?: 0)>0)
+            assertTrue("mother-in-law" !in repo.page(Matcher.compile(Search(text="mother[^-]in-law")),0,null).rows)
+            val word="letterly-qa-é"
+            val content=org.json.JSONArray("""[{"source":"personal","pos":"noun","senses":[{"meaning":"Test"}]}]""")
+            repo.saveWord(null,word,content)
+            try {
+                val plan=Matcher.compile(Search(text=word))
+                assertTrue(repo.page(plan,0,null).rows==listOf(word))
+                val card=repo.card(word)
+                repo.saveExample(word, "Example note")
+                assertTrue(card.personal && repo.card(word).note=="Example note")
+            } finally { repo.removeWord(word) }
+            assertTrue(repo.card(word).entries.isEmpty())
+        } finally { repo.close() }
+    }
+
+    @Test fun indexedDiscoveryAndBackup() = kotlinx.coroutines.runBlocking {
+        val repo=WordRepository(context)
+        repo.open {}
+        try {
+            suspend fun rows(pattern:String,rules:WordFilters):List<String> {
+                val q=Search(text=pattern,filters=rules)
+                assertTrue(q==decode(q.encode()))
+                return repo.page(Matcher.compile(q),0,null).rows
+            }
+            assertTrue("crane" in rows("c?a?e",WordFilters(clue="machine")))
+            assertTrue("crane" !in rows("crane",WordFilters(clue="bird machine")))
+            assertTrue("bank" in rows("bank",WordFilters(topic="finance")))
+            assertTrue("bank" in rows("bank",WordFilters(clue="financial money")))
+            assertTrue("bank" !in rows("bank",WordFilters(clue="river money")))
+            assertTrue("mother-in-law" in rows("motherinlaw",WordFilters(grid=true)))
+            assertTrue("ice cream" in rows("icecream",WordFilters(grid=true,requireFlags=32)))
+            val cross=WordFilters(crossing="pl?ne",meet="3,3",different="1,3")
+            assertTrue("crane" in rows("crane",cross))
+            assertTrue("crane" !in rows("crane",cross.copy(meet="2,3")))
+            assertTrue(cross.crossSearch("crane").text=="plane")
+            assertTrue("cat" in rows("cat",WordFilters(syllables="1",sound="K AE",stress="1")))
+            assertTrue("cat" !in rows("cat",WordFilters(stress="0")))
+            assertTrue("level" in rows("level",WordFilters(requireFlags=1024,ranges="e2-2")))
+            assertTrue("level" !in rows("level",WordFilters(hideFlags=1024)))
+            assertTrue("bank" in rows("crab",WordFilters(alternative="bank")))
+            val pages=Matcher.compile(Search(text="?????",alphabetical=true))
+            val total=repo.count(pages)
+            val tail=repo.page(pages,total-11,total)
+            val forward=repo.page(pages,total-11,null)
+            assertTrue(tail.rows.size==11 && forward.rows==tail.rows)
+            val word="qa-letterly-ephemeral"
+            val entry=org.json.JSONArray("""[{"source":"personal","pos":"noun","senses":[{"meaning":"Opal spindle","topics":["clockwork"]}]}]""")
+            repo.saveWord(null,word,entry)
+            try {
+                val data=repo.snapshot()
+                repo.removeWord(word)
+                repo.importPersonal(data,false)
+                assertTrue(word in rows(word,WordFilters(clue="opal spindle",topic="clockwork")))
+                val bad=data.getJSONObject("words").put("qa-incomplete",org.json.JSONArray())
+                assertTrue(bad.length()>1 && runCatching { repo.importPersonal(data,true) }.isFailure)
+                assertTrue(word in repo.myWords() && "qa-incomplete" !in repo.myWords())
+            } finally { if(word in repo.myWords()) repo.removeWord(word) }
+        } finally { repo.close() }
+    }
+
+    @Test fun repeatedLettersStayMarkedOnTheBoardAndKeyboard() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        context.getSharedPreferences("challenges",0).edit().remove("wideKeys").commit()
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            onView(withId(R.id.playLearn)).perform(click())
+            fun hub(it:Letterly) = it.supportFragmentManager.findFragmentByTag("play") as PlayHub
+            fun visible(value:String) = waitFor(scenario) { host ->
+                val game = host.supportFragmentManager.findFragmentByTag("play") as? PlayHub
+                if (game?.isResumed != true) return@waitFor false
+                val views = ArrayList<View>()
+                game.body.findViewsWithText(views,value,View.FIND_VIEWS_WITH_TEXT)
+                views.any { it.isShown }
+            }
+            fun tap(word:String) {
+                for (letter in word) onView(withTagValue(org.hamcrest.Matchers.equalTo<Any>("guess-$letter"))).perform(scrollTo(), click())
+            }
+            fun snap(name:String) {
+                if(android.os.Build.VERSION.SDK_INT<26) return
+                Thread.sleep(360)
+                lateinit var window:android.view.Window
+                scenario.onActivity { window=hub(it).requireDialog().window!! }
+                val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                ReadmeScreens().captureWindow(window,java.io.File(dir,"$name.png"))
+            }
+            visible("All games")
+            onView(withText("All games")).perform(scrollTo(),click())
+            onView(withText("Guess the word")).perform(scrollTo(),click())
+            onView(withText("Five letters · 6 tries")).perform(scrollTo(),click())
+            visible("Find a 5-letter word")
+            tap("a")
+            onView(withText("Delete")).perform(scrollTo(),click())
+            onView(withText("Check")).perform(scrollTo(),click())
+            visible("Enter 5 letters")
+            scenario.onActivity {
+                hub(it).startGame(Game.GUESS,3,resume=android.os.Bundle().apply {
+                    putString("answer","sleep")
+                    putString("series","test-sleep")
+                    putInt("band",1)
+                })
+            }
+            visible("Find a 5-letter word")
+            tap("geese")
+            onView(withText("Check")).perform(scrollTo(),click())
+            visible("5 left")
+            onView(withContentDescription("E, correct position")).check(matches(isDisplayed()))
+            onView(withContentDescription("S, different position")).check(matches(isDisplayed()))
+            onView(withContentDescription("G, no copy left")).check(matches(isDisplayed()))
+            snap("marked")
+            tap("ge")
+            scenario.recreate()
+            visible("Find a 5-letter word")
+            onView(withContentDescription("E, correct position")).check(matches(isDisplayed()))
+            tap("ese")
+            onView(withText("Check")).perform(scrollTo(),click())
+            visible("Already tried")
+            onView(withText("Delete")).perform(scrollTo(),longClick())
+            tap("sleep")
+            onView(withText("Check")).perform(scrollTo(),click())
+            visible("Solved")
+            visible("2 / 6")
+            snap("solved")
+        }
+    }
+
+    @Test fun verifyRenderedMarksOnThousandsOfRows() {
+        // Draw actual game views on Android. Check pixels independently of the guessed mark.
+        val activity = ActivityScenario.launch(Letterly::class.java)
+        val rng = java.util.Random(414)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val image = android.graphics.Bitmap.createBitmap(600,80,android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(image)
+        try {
+            for (n in 3..15) {
+                val view = GuessStrip(context,n)
+                for (width in listOf(490,600)) {
+                    val height = if(width==490) 68 else 78
+                    inst.runOnMainSync {
+                        view.layout(0,0,width,height)
+                        repeat(100) {
+                            val word = String(CharArray(n) { 'a' + rng.nextInt(26) })
+                            val marks = List(n) { Mark.entries[1+rng.nextInt(3)] }
+                            image.eraseColor(0)
+                            view.bind("",GuessRow(word,marks),false)
+                            view.draw(canvas)
+                            val step = minOf(width.toFloat()/n,height*1.15f)
+                            for(i in marks.indices) {
+                                val left = (width-step*n)/2+step*i
+                                val pixel = image.getPixel((left+step*.16f).toInt(),height/4)
+                                assertTrue("Missing fill at $width / $word / $i", pixel == marks[i].fill)
+                                fun hasInk(start:Int,end:Int):Boolean {
+                                    for(y in start until end) for(x in (left+step*.18f).toInt()..(left+step*.82f).toInt()) {
+                                        val p = image.getPixel(x,y)
+                                        if (p!=0 && p!=marks[i].fill) return true
+                                    }
+                                    return false
+                                }
+                                assertTrue("Missing letter at $width / $word / $i",hasInk(height/5,height/2))
+                                assertTrue("Missing symbol at $width / $word / $i",hasInk(height*2/3,height*9/10))
+                            }
+                        }
+                    }
+                }
+            }
+        } finally { image.recycle(); activity.close() }
+    }
+
+    @Test fun solveEveryGameThroughItsControls() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            onView(withId(R.id.playLearn)).perform(click())
+            fun hub(it:Letterly)=it.supportFragmentManager.findFragmentByTag("play") as PlayHub
+            fun views(v:View):Sequence<View> = sequence {
+                yield(v)
+                if(v is android.view.ViewGroup) for(i in 0 until v.childCount) yieldAll(views(v.getChildAt(i)))
+            }
+            fun find(it:Letterly, name:String) = views(hub(it).body).firstOrNull { v ->
+                v is android.widget.TextView && v.text.toString()==name
+            }
+            waitFor(scenario) { find(it,"All games")!=null }
+            lateinit var deck:Deck
+            scenario.onActivity { deck=hub(it).deck }
+            fun press(name:String) {
+                scenario.onActivity { host ->
+                    val view = find(host,name) ?: error("Missing button $name")
+                    check(view.isEnabled && view.performClick()) { "Inactive $name" }
+                }
+            }
+            fun enter(word:String) {
+                scenario.onActivity { host ->
+                    views(hub(host).body).filterIsInstance<android.widget.EditText>().single().setText(word)
+                }
+                press("Check")
+                waitFor(scenario) { host ->
+                    views(hub(host).body).filterIsInstance<android.widget.EditText>().all { it.text.isEmpty() }
+                }
+            }
+            for ((band,number) in listOf(1,21,55).withIndex()) for(game in Game.entries) {
+                java.io.File(context.cacheDir,"played.txt").appendText("Playing $game level $number\n")
+                val seed=stableSeed("C/$number/$game")
+                val puzzle=deck.puzzle(game,seed,band)
+                val answer=puzzle.answer
+                scenario.onActivity { hub(it).startGame(game,2,number) }
+                waitFor(scenario) { find(it,game.hint)!=null }
+                if(number==21 && android.os.Build.VERSION.SDK_INT>=26) {
+                    Thread.sleep(360)
+                    lateinit var win:android.view.Window
+                    scenario.onActivity { win=hub(it).requireDialog().window!! }
+                    val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                    ReadmeScreens().captureWindow(win,java.io.File(dir,"round-$game.png"))
+                }
+                when(game) {
+                    Game.GUESS -> {
+                        scenario.onActivity { host ->
+                            answer.forEach { hub(host).body.findViewWithTag<View>("guess-$it").performClick() }
+                        }
+                        press("Check")
+                    }
+                    Game.SPEED -> repeat(5) {
+                        waitFor(scenario) { host -> views(hub(host).body).filterIsInstance<android.widget.TextView>().any { it.text.startsWith("Which word means") } }
+                        scenario.onActivity { host ->
+                            val entry=deck.lessons.single { e -> views(hub(host).body)
+                                .filterIsInstance<android.widget.TextView>().any { e.meaning in it.text.toString() } }
+                            check(checkNotNull(find(host,entry.word)).performClick())
+                        }
+                    }
+                    Game.MEANING,Game.SYN,Game.ANT,Game.ODD,Game.RHYME,Game.SOUND -> press(answer)
+                    Game.PAIRS -> deck.lessons.filter { it.word in puzzle.words }.forEach { e ->
+                        press("Tile "+(puzzle.words.indexOf(e.word)+1))
+                        press("Tile "+(puzzle.words.indexOf(e.meaning)+1))
+                    }
+                    Game.REVERSE -> {
+                        for(i in 1..answer.length) press(i.toString())
+                        press("Count matches")
+                    }
+                    Game.GRID,Game.FIND -> {
+                        val n=puzzle.grid.size
+                        val cells=puzzle.grid.joinToString("")
+                        for (word in puzzle.words) {
+                            val path=cells.indices.firstNotNullOf { a ->
+                                cells.indices.map { b -> lineBetween(a,b,n) }.firstOrNull { p ->
+                                    p.map { cells[it] }.joinToString("")==word
+                                }
+                            }
+                            val steps=if(game==Game.GRID) path else listOf(path.last(),path.first())
+                            scenario.onActivity { host ->
+                                for(i in steps) check(views(hub(host).body).first {
+                                    it.contentDescription?.endsWith("row "+(i/n+1)+", column "+(i%n+1))==true
+                                }.performClick())
+                            }
+                            if (game==Game.GRID) {
+                                press("Check")
+                                waitFor(scenario) { find(it,"Tap a starting letter")!=null || find(it,"Solved")!=null }
+                            }
+                        }
+                    }
+                    Game.CROSS -> puzzle.words.forEach(::enter)
+                    Game.LADDER -> puzzle.words.drop(1).forEach(::enter)
+                    Game.CHAIN -> {
+                        val used=mutableListOf(answer)
+                        repeat(3) {
+                            val next=deck.targets.first { it !in used && it.first()==used.last().last() &&
+                                deck.targets.any { v -> v.first()==it.last() && v !in used } }
+                            used.add(next)
+                            enter(next)
+                        }
+                    }
+                    Game.BUILDER -> deck.targets.filter { it.withTiles(answer) }.take(3).forEach(::enter)
+                    Game.HANG -> scenario.onActivity { host ->
+                        answer.toList().distinct().forEach { letter ->
+                            val key=hub(host).body.findViewWithTag<View>("guess-$letter")
+                            check(key.isEnabled && key.performClick())
+                            check(!key.isEnabled)
+                        }
+                    }
+                    Game.SCRAMBLE -> {
+                        scenario.onActivity { host ->
+                            answer.forEach { c ->
+                                val button=views(hub(host).body).filterIsInstance<android.widget.Button>()
+                                    .first { it.isEnabled && it.text.toString()==c.uppercase() }
+                                check(button.performClick())
+                                check(!button.isEnabled)
+                            }
+                        }
+                        press("Check")
+                    }
+                    Game.MISSING,Game.SPELL,Game.MORPH,Game.VOWELS,Game.CLUES,Game.DETECTIVE -> enter(answer)
+                }
+                waitFor(scenario) { find(it,"Solved")!=null }
+                java.io.File(context.cacheDir,"played.txt").appendText("Solved $game level $number\n")
+            }
+        }
+    }
+
+    @Test fun playAllModesAndReviewDailyExam() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        val prefs=context.getSharedPreferences("challenges",0)
+        prefs.edit().clear().commit()
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            onView(withId(R.id.playLearn)).perform(click())
+            fun hub(host:Letterly)=host.supportFragmentManager.findFragmentByTag("play") as PlayHub
+            fun visible(text:String)=waitFor(scenario) {
+                val views=ArrayList<View>()
+                hub(it).body.findViewsWithText(views,text,View.FIND_VIEWS_WITH_TEXT)
+                views.any { v -> v.isShown }
+            }
+            fun snap(name:String) {
+                if(android.os.Build.VERSION.SDK_INT<26) return
+                Thread.sleep(380)
+                lateinit var window:android.view.Window
+                scenario.onActivity { window=hub(it).requireDialog().window!! }
+                val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                ReadmeScreens().captureWindow(window,java.io.File(dir,"$name.png"))
+            }
+            visible("All games")
+            snap("play")
+            for(game in Game.entries) {
+                scenario.onActivity { hub(it).startGame(game,2,55) }
+                visible(game.hint)
+                if(game in listOf(Game.CROSS,Game.GRID,Game.GUESS,Game.SYN)) snap(game.name)
+            }
+            scenario.onActivity { hub(it).startGame(Game.SCRAMBLE,2,1) }
+            visible(Game.SCRAMBLE.hint)
+            var target=""
+            scenario.onActivity { target=hub(it).deck.puzzle(Game.SCRAMBLE,stableSeed("C/1/SCRAMBLE"),0).answer }
+            onView(withHint("Your word")).perform(replaceText(target),closeSoftKeyboard())
+            onView(withText("Check")).perform(click())
+            visible("Solved")
+            assertTrue(prefs.getInt("xp",0)==10)
+            scenario.onActivity { hub(it).startExam(true) }
+            visible("1 / 20")
+            snap("exam")
+            onView(withText("Next")).perform(click())
+            scenario.recreate()
+            waitFor(scenario) { it.supportFragmentManager.findFragmentByTag("play")?.isResumed==true }
+            visible("2 / 20")
+            repeat(18) { onView(withText("Next")).perform(scrollTo(),click()) }
+            onView(withText("Finish")).perform(scrollTo(),click())
+            onView(withText("Submit anyway")).perform(click())
+            visible("Show mistakes only")
+            assertTrue(prefs.getInt("xp",0)==60 && prefs.getStringSet("weak",null)?.size==20)
+            scenario.onActivity { hub(it).startExam(true) }
+            visible("Show mistakes only")
+            assertTrue(prefs.getInt("xp",0)==60)
+        }
+    }
+
+    @Test fun customPaletteCancelAndApply() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        val before=context.currentLook()
+        try {
+            ActivityScenario.launch(Letterly::class.java).use { scenario ->
+                fun open() {
+                    select(scenario,Mode.PATTERN)
+                    onView(withId(R.id.options)).perform(click())
+                    onView(withText("Appearance")).perform(click())
+                    onView(withText("Custom theme")).perform(scrollTo(),click())
+                    if(android.os.Build.VERSION.SDK_INT>=26) {
+                        Thread.sleep(420)
+                        lateinit var window:android.view.Window
+                        scenario.onActivity {
+                            window=(it.supportFragmentManager.findFragmentByTag("settings") as SettingsDialog).pickerWindow!!
+                        }
+                        val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                        ReadmeScreens().captureWindow(window,java.io.File(dir,"colour.png"))
+                    }
+                    onView(withText("Gradient header")).perform(scrollTo(),click())
+                    onView(withText("AMOLED black")).perform(scrollTo(),click())
+                    onView(withText("Preview")).perform(scrollTo(),click())
+                }
+                open()
+                assertTrue(context.currentLook()==before)
+                onView(withText("Cancel")).perform(scrollTo(),click())
+                assertTrue(context.currentLook()==before)
+                open()
+                onView(withText("Apply")).perform(scrollTo(),click())
+                waitFor(scenario) { it.currentLook().skin.custom && it.currentLook().skin.black }
+                assertTrue(context.currentLook().skin.gradient)
+            }
+        } finally {
+            before.save(context)
+            check(context.look.edit().commit())
+        }
+    }
+
+    @Test fun clueOpensOnMatchingMeaning() {
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            scenario.onActivity { it.replay(Search(text="bank",filters=WordFilters(clue="river"))) }
+            waitFor(scenario) { current(it)?.page?.rows==listOf("bank") }
+            onView(allOf(withId(R.id.word),withText("bank"),isDisplayed())).perform(click())
+            fun see(text:String)=waitFor(scenario) {
+                val root=(it.supportFragmentManager.findFragmentByTag("card") as? DialogFragment)?.dialog?.window?.decorView
+                val views=ArrayList<View>()
+                root?.findViewsWithText(views,text,View.FIND_VIEWS_WITH_TEXT)
+                views.any { v -> v.isShown }
+            }
+            see("Matches your clue")
+            onView(withText("Language")).perform(click())
+            see("CMUdict")
+            onView(withText("Explore")).perform(click())
+            see("Find a meaning")
+        }
+    }
+
     @Test fun numberedSquaresStayEditable() {
         ActivityScenario.launch(Letterly::class.java).use { scenario ->
             select(scenario,Mode.PATTERN)
@@ -504,7 +1016,8 @@ class OfflineTest {
         } finally {
             // Finish the disk write before the instrumentation process exits.
             check(context.look.edit().putInt("palette",original.palette).putInt("night",original.night)
-                .putInt("font",original.font).putBoolean("reduce",original.reduce).commit())
+                .putInt("font",original.font).putBoolean("reduce",original.reduce)
+                .putString("skin",original.skin.code()).commit())
         }
     }
 
@@ -578,7 +1091,7 @@ class OfflineTest {
                     }
                     assertTrue(repo.myWords()==listOf("zzmoon-leaf"))
                     val counts=repo.distribution(Search(text="c?a?e"))
-                    assertTrue(counts[1]['r'-'a']==10 && counts[3].count { it>0 }==15)
+                    assertTrue(counts[1]['r']==10 && counts[3].size==15)
                     assertTrue("apple" in repo.suggestions("app",false))
                     assertTrue("bank" in repo.suggestions("ban",false))
                 } finally { repo.close() }
@@ -660,19 +1173,19 @@ class OfflineTest {
         select(scenario,mode)
         onView(allOf(isAssignableFrom(android.widget.EditText::class.java),isDisplayed())).perform(click())
         // Cover the delayed guide, page settling and keyboard resize, then the first typed letter.
-        repeat(6) { sample ->
+        val visible = mutableListOf<Boolean>()
+        repeat(6) {
             Thread.sleep(160)
             scenario.onActivity { host ->
                 assertTrue("$mode tour stole focus",host.supportFragmentManager.findFragmentByTag("tour") == null)
                 val input = host.currentFocus as? android.widget.EditText
                 assertTrue("$mode lost field focus",input != null && input.hasWindowFocus())
-                if (sample >= 3) {
-                    val insets = androidx.core.view.ViewCompat.getRootWindowInsets(host.window.decorView)
-                    assertTrue("$mode keyboard hidden at sample $sample",
-                        insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true)
-                }
+                val insets = androidx.core.view.ViewCompat.getRootWindowInsets(host.window.decorView)
+                visible.add(insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true)
             }
         }
+        // Keep the 640 ms deadline and show whether a failure is delayed startup or a bounce.
+        assertTrue("$mode keyboard samples at 160 ms intervals: $visible", visible.drop(3).all { it })
         onView(allOf(isAssignableFrom(android.widget.EditText::class.java),hasFocus())).perform(typeText("r"))
         scenario.onActivity { host ->
             assertTrue((host.currentFocus as android.widget.EditText).text.toString().endsWith("r",true))

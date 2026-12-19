@@ -10,7 +10,7 @@ from pathlib import Path
 from card_blocks import card
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / "build/lexicon"
+WORK = Path(sys.argv[1]).resolve() if __name__ == "__main__" and len(sys.argv)>1 else ROOT / "build/lexicon"
 sys.path.insert(0, str(ROOT / "build/qa/corpus-tools"))
 import duckdb
 import orjson
@@ -43,7 +43,16 @@ def audit(db):
         else:
             tatoeba[kind].add((no, author, text))
     print("Distinct source checks",len(wiki),len(wordnet),len(articles),{k:len(v) for k,v in tatoeba.items()})
-    with gzip.open(WORK / "english.jsonl.gz") as lines:
+    import json
+    meta=json.loads((ROOT / "app/src/main/assets/lexicon.meta").read_text(encoding="utf8"))
+    source=WORK / ("raw-wiktextract-data.jsonl.gz" if "raw-wiktextract" in meta["source"] else "english.jsonl.gz")
+    for file,key in [(source,"sourceHash"),(WORK/"oewn.xml.gz","wordnetHash"),(WORK/"compact.sqlite","sha256")]:
+        digest=hashlib.sha256()
+        with file.open("rb") as stream:
+            while chunk:=stream.read(1024*1024):
+                digest.update(chunk)
+        assert digest.hexdigest()==meta[key], file
+    with gzip.open(source) as lines:
         for line in lines:
             if b'"etymology_text"' not in line and b'"examples"' not in line:
                 continue

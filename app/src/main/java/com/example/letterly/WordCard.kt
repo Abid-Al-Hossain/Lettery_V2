@@ -1,5 +1,6 @@
 package com.example.letterly
 
+import androidx.recyclerview.widget.RecyclerView
 import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -14,6 +15,7 @@ import androidx.activity.ComponentDialog
 import androidx.activity.addCallback
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.doOnLayout
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
@@ -24,7 +26,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 
 class WordCard : DialogFragment() {
@@ -32,6 +33,7 @@ class WordCard : DialogFragment() {
     private val trail = arrayListOf<String>()
     private val returnTabs = arrayListOf<Int>()
     private var tab = 0
+    private var resultIndex = -1
     private var pending: Job? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -44,11 +46,12 @@ class WordCard : DialogFragment() {
         returnTabs.clear()
         savedInstanceState?.getIntegerArrayList("returnTabs")?.let { returnTabs.addAll(it) }
         tab = savedInstanceState?.getInt("section") ?: 0
+        resultIndex=savedInstanceState?.getInt("position") ?: requireArguments().getInt("index",-1)
         val frame = host.column().apply {
             background = rounded(host.getColor(R.color.canvas), host.dp(22))
             clipToOutline = true
         }
-        val header = host.column(16).apply { setBackgroundColor(host.barColor) }
+        val header = host.column(16).apply { background=host.header() }
         frame.addView(header)
         val heading = header.row()
         val back = heading.action("Back") {}.apply {
@@ -63,11 +66,35 @@ class WordCard : DialogFragment() {
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
+        val direction = listOf("‹" to "Previous result","›" to "Next result").map { (arrow,desc) ->
+            heading.action(arrow) {}.apply {
+                layoutParams=LinearLayout.LayoutParams(host.dp(48),host.dp(48))
+                contentDescription=desc
+                setTextColor(Color.WHITE)
+                textSize=22f
+                setPadding(0,0,0,0)
+                strokeWidth=0
+            }
+        }
         val description = header.label("",14).apply { setTextColor(Color.WHITE) }
         val tabs = frame.row().apply { setPadding(host.dp(8),host.dp(6),host.dp(8),0) }
+        val list=RecyclerView(host).apply {
+            layoutManager=androidx.recyclerview.widget.LinearLayoutManager(host)
+            itemAnimator=null
+            isVisible=false
+        }
+        frame.addView(list,LinearLayout.LayoutParams(-1,0,1f))
         val body = host.column(12)
         val scroll = ScrollView(host).apply { addView(body) }
         frame.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        fun resetBody() {
+            list.adapter=null
+            list.isVisible=false
+            (body.parent as? android.view.ViewGroup)?.let { if(it!==scroll) it.removeView(body) }
+            if(body.parent==null) scroll.addView(body)
+            scroll.isVisible=true
+            body.removeAllViews()
+        }
         val actions = frame.row().apply {
             setPadding(host.dp(10),host.dp(6),host.dp(10),host.dp(8))
             setBackgroundColor(host.getColor(R.color.surface))
@@ -95,36 +122,67 @@ class WordCard : DialogFragment() {
             host.refreshFavorites()
         }
         fun load() {
+            fun failed() {
+                description.text="Could not open entry"
+                resetBody()
+                body.action("Retry") { load() }
+            }
             pending?.cancel()
             host.speaker.stop()
             val word = trail.last()
             title.text = word
             title.textSize = if (word.length > 18) 19f else 26f
-            description.text = "Opening entry…"
+            description.text = ""
             back.isVisible = trail.size>1
+            val original=requireArguments().getString("query")?.let(::decode)
+            direction.forEachIndexed { index,button ->
+                val step=if(index==0) -1 else 1
+                val target=resultIndex+step
+                val matches=original?.let { vm.states.getValue(it.mode).value as? Screen.Matches }
+                button.isVisible=trail.size==1 && resultIndex>=0 && matches!=null && matches.query==original &&
+                    target>=0 && (matches.page.counting || target<matches.page.total)
+                button.setOnClickListener {
+                    if(matches==null) return@setOnClickListener
+                    pending?.cancel()
+                    pending=lifecycleScope.launch {
+                        try {
+                            val start=target-target%WordRepository.PAGE
+                            val page=if(start==0) matches.page else vm.words.page(Matcher.compile(matches.query),
+                                start,matches.page.total.takeUnless { matches.page.counting },true)
+                            val next=page.rows.getOrNull(target-start)
+                            if(next==null) { button.isVisible=false; return@launch }
+                            trail[0]=next
+                            resultIndex=target
+                            tab=0
+                            load()
+                        } catch(e:CancellationException) { throw e }
+                        catch(_:Exception) { failed() }
+                    }
+                }
+            }
             bookmark()
-            body.removeAllViews()
+            resetBody()
             tabs.removeAllViews()
-            body.loader(52)
             pending = lifecycleScope.launch {
+                val indicator = launch {
+                    kotlinx.coroutines.delay(180)
+                    description.text = "Opening entry…"
+                    body.loader(52)
+                }
                 try {
                     if (!vm.ready) vm.installation.first { vm.ready || it is Screen.Problem }
                     check(vm.ready)
-                    val data = vm.words.details(word)
-                    val entries = List(data.length()) { data.getJSONObject(it) }
+                    val (entries, usage, key, note, baseWords, band, personal) = vm.words.card(word)
+                    indicator.cancel()
                     val count = entries.sumOf { it.getJSONArray("senses").length() }
                     val letters = word.count { it.isLetter() }
-                    val personal=entries.any { it.optString("source")=="personal" }
-                    val usage=if(personal) null else vm.words.usage(word)
-                    val key = if (personal) entries.first().optString("title",word) else word
-                    var myExample = vm.words.exampleNote(key)
+                    var myExample = note
                     val forms=entries.flatMap { it.values("forms") }.distinct()
                     val linked=entries.flatMap { block ->
                         val senses=block.getJSONArray("senses")
                         (0 until senses.length()).flatMap { senses.getJSONObject(it).values("form_of") }
                     }.toSet()
-                    val bases=if(personal) emptyList() else vm.words.baseWords(word).filterNot { it in linked }
-                    val band=if(personal) "My words" else vm.words.frequency(word)
+                    val bases=baseWords.filterNot { it in linked }
                     description.text = listOf(band,
                         if (letters==1) "1 letter" else "$letters letters",
                         when (count) { 0 -> "Spelling only"; 1 -> "1 meaning"; else -> "$count meanings" }
@@ -141,18 +199,45 @@ class WordCard : DialogFragment() {
                         tab=0
                         load()
                     }
-                    fun show(section: Int) {
+                    val rules=if(trail.size==1) requireArguments().getString("query")?.let(::decode)?.filters else null
+                    val senses=entries.flatMap { entry -> entry.getJSONArray("senses").run {
+                        (0 until length()).map { getJSONObject(it) }
+                    } }
+                    val matched=if(rules==null || (rules.clue.isBlank() && rules.topic.isBlank())) emptySet()
+                    else senses.indices.filter { index ->
+                        val sense=senses[index]
+                        rules.matchesMeaning(sense.getString("meaning"),sense.values("topics"))
+                    }.toSet()
+                    suspend fun show(section: Int, jump:Int?=null) {
+                        val switching = tab != section
                         tab = section
                         tabs.removeAllViews()
-                        listOf("Meanings","Related").forEachIndexed { i,name ->
-                            tabs.action(name,i==tab) { if (i!=tab) show(i) }.apply {
-                                textSize=13f
+                        listOf("Meanings","Related","Language","Explore").forEachIndexed { i,name ->
+                            tabs.action(name,i==tab) {
+                                if (i!=tab) {
+                                    pending?.cancel()
+                                    pending = lifecycleScope.launch {
+                                        try {
+                                            show(i)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            failed()
+                                        }
+                                    }
+                                }
+                            }.apply {
+                                textSize=12f
+                                minimumWidth=0
+                                minWidth=0
                                 cornerRadius=host.dp(12)
                                 isSelected=i==tab
                                 setPadding(host.dp(2),0,host.dp(2),0)
                             }
                         }
-                        body.removeAllViews()
+                        resetBody()
+                        scroll.scrollTo(0,0)
+                        if (switching) body.arrive()
                         val fullTitle = body.label(word,19,bold=true).apply {
                             isVisible = false
                             setTextIsSelectable(true)
@@ -161,15 +246,95 @@ class WordCard : DialogFragment() {
                             val layout = title.layout ?: return@doOnLayout
                             fullTitle.isVisible = (0 until layout.lineCount).any { layout.getEllipsisCount(it)>0 }
                         }
+                        val query = if(trail.size==1) requireArguments().getString("query")?.let(::decode) else null
+                        if(section==2) {
+                            fun field(title:String, values:List<String>) {
+                                if(values.isEmpty()) return
+                                body.label(title,16,R.color.accent,true)
+                                values.distinct().forEach { body.label(it,16).setTextIsSelectable(true) }
+                            }
+                            val tagged=entries.flatMap { it.values("accents") }
+                            field("Pronunciation",tagged + entries.flatMap { it.values("ipa") }.filterNot { p -> tagged.any { it.endsWith(p) } })
+                            field("Word division",entries.flatMap { it.values("division") })
+                            val phones=vm.words.pronunciations(word)
+                            field("American English · CMUdict",phones.map { (arp,stress) ->
+                                "$arp\n${stress.length} "+if (stress.length==1) "syllable · stress $stress" else "syllables · stress $stress"
+                            })
+                            if(phones.isNotEmpty()) body.label("1 primary stress · 2 secondary · 0 unstressed",14,R.color.muted)
+                            field("Inflections",entries.flatMap { it.values("grammar") })
+                            body.links("Spelling variants",vm.words.spellingVariants(word),::navigate)
+                            if(body.childCount==1) body.label("No additional language data for this spelling.")
+                            body.action("Listen offline") { host.speaker.speak(word) }
+                            return
+                        }
+                        if(section==3) {
+                            fun run(next:Search) { dismiss(); host.replay(next) }
+                            if(query!=null && query.filters.crossing.isNotBlank()) {
+                                body.action("Crossing words",true) { run(query.filters.crossSearch(word)) }
+                            }
+                            if(senses.size>1) body.action("Find a meaning") {
+                                val items=senses.mapIndexed { i,s -> "${i+1}. "+s.getString("meaning") }
+                                val panel=host.column(12)
+                                val input=panel.field("Search in $word","")
+                                val results=android.widget.ListView(host)
+                                panel.addView(results,LinearLayout.LayoutParams(-1,host.dp(240)))
+                                val picker=com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
+                                    .setView(panel).setNegativeButton("Cancel",null).show()
+                                fun filter() {
+                                    val hits=items.indices.filter { items[it].contains(input.text.toString().trim(),true) }
+                                    results.adapter=android.widget.ArrayAdapter(host,android.R.layout.simple_list_item_1,hits.map { items[it] })
+                                    results.setOnItemClickListener { _,_,p,_ ->
+                                        picker.dismiss()
+                                        pending?.cancel()
+                                        pending=lifecycleScope.launch { show(0,hits[p]) }
+                                    }
+                                }
+                                input.doAfterTextChanged { filter() }
+                                filter()
+                            }
+                            body.label("Search from this word",16,R.color.accent,true)
+                            if(word.lowercase().all { it in 'a'..'z' }) {
+                                listOf(Mode.ANAGRAM,Mode.SYNONYM,Mode.ANTONYM,Mode.RHYME,Mode.HOMOPHONE,Mode.SOUND,Mode.CONSONANT)
+                                    .chunked(2).forEach { modes ->
+                                        val line=body.row()
+                                        modes.forEach { m -> line.action(m.title) { run(Search(m,word)) } }
+                                    }
+                            }
+                            val topics=entries.flatMap { it.getJSONArray("senses").run { (0 until length()).flatMap { i -> getJSONObject(i).values("topics") } } }.distinct()
+                            body.links("Explore subjects",topics) { topic -> run(Search(extended=true,filters=WordFilters(topic=topic))) }
+                            val similar=vm.words.suggestions(word,true).filterNot { it==word }
+                            body.links("Similar spellings",similar,::navigate)
+                            body.action("Add to collection") { host.chooseGroup(word) }
+                            return
+                        }
                         val seenExamples = mutableSetOf<String>()
                         val seenForms = mutableSetOf<String>()
                         var offset = 0
+                        val rows = mutableListOf<(LinearLayout)->Unit>()
+                        fun meaning(sense:JSONObject, entry:JSONObject) {
+                            host.meaningActions(word,sense,entry,::navigate)
+                        }
                         for (entry in entries) {
-                            renderEntry(body,entry,tab,::navigate,offset,word,forms,seenExamples,seenForms)
+                            renderEntry(body,entry,tab,::navigate,offset,word,forms,seenExamples,seenForms,
+                                if(count>12) rows else null,::meaning,matched)
                             offset += entry.getJSONArray("senses").length()
                         }
+                        val landing=if(section==0) jump ?: matched.firstOrNull() else null
+                        if(rows.isNotEmpty()) {
+                            scroll.removeView(body)
+                            scroll.isVisible=false
+                            list.adapter=SenseRows(rows,body)
+                            list.isVisible=true
+                            (list.layoutManager as androidx.recyclerview.widget.LinearLayoutManager)
+                                .scrollToPositionWithOffset(landing ?: 0,0)
+                        } else if(landing!=null && landing>0) {
+                            scroll.post {
+                                val panel=body.findViewWithTag<View>("sense-$landing")
+                                if(panel!=null && scroll.isVisible) scroll.scrollTo(0,panel.top)
+                            }
+                        }
                         if (section==1) body.links("Possible base words",bases.filterNot { it in seenForms },::navigate)
-                        if (body.childCount == 1) {
+                        if (rows.isEmpty() && body.childCount == 1) {
                             body.label(when(tab) {
                                 1 -> "No word links are recorded for this spelling."
                                 else -> "No definition is available for this spelling."
@@ -258,16 +423,14 @@ class WordCard : DialogFragment() {
                                 body.label("Open English WordNet 2025 · CC BY 4.0\nPrinceton WordNet and the Open English Wordnet team",13,R.color.muted)
                             }
                         }
-                        scroll.scrollTo(0,0)
-                        body.arrive()
                     }
                     show(tab)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    description.text="Could not open entry"
-                    body.removeAllViews()
-                    body.action("Retry") { load() }
+                    failed()
+                } finally {
+                    indicator.cancel()
                 }
             }
         }
@@ -295,6 +458,7 @@ class WordCard : DialogFragment() {
         outState.putStringArrayList("trail",ArrayList(trail))
         outState.putIntegerArrayList("returnTabs",ArrayList(returnTabs))
         outState.putInt("section",tab)
+        outState.putInt("position",resultIndex)
     }
 
     override fun onStop() {
@@ -309,13 +473,66 @@ class WordCard : DialogFragment() {
     }
 }
 
+private class SenseRows(
+    val rows:List<(LinearLayout)->Unit>,val footer:LinearLayout
+):RecyclerView.Adapter<SenseRows.Holder>() {
+    class Holder(val panel:LinearLayout):RecyclerView.ViewHolder(panel)
+    override fun getItemCount()=rows.size+1
+    override fun getItemViewType(position:Int)=if(position==rows.size) 1 else 0
+    override fun onCreateViewHolder(parent:android.view.ViewGroup,viewType:Int):Holder {
+        val view=if(viewType==1) footer else parent.context.column().apply {
+            setPadding(context.dp(12),0,context.dp(12),0)
+        }
+        view.layoutParams=RecyclerView.LayoutParams(-1,-2)
+        return Holder(view)
+    }
+    override fun onBindViewHolder(holder:Holder,position:Int) {
+        if(position<rows.size) {
+            holder.panel.removeAllViews()
+            rows[position](holder.panel)
+        }
+    }
+}
+
+private fun Letterly.meaningActions(word:String,sense:JSONObject,entry:JSONObject,navigate:(String)->Unit) {
+    val meaning=sense.getString("meaning")
+    val source=when(entry.optString("source")) {
+        "personal" -> "My words"
+        "oewn" -> "Open English WordNet 2025 · CC BY 4.0 · https://en-word.net/"
+        else -> "English Wiktionary via Kaikki · CC BY-SA 4.0 · https://en.wiktionary.org/wiki/"+
+            android.net.Uri.encode(entry.optString("sourceTitle",word).replace(' ','_'))+"#English"
+    }
+    val data=org.json.JSONArray(listOf(word,meaning,sense.optString("example"),source)).toString()
+    val saved=data in vm.library.list("meanings")
+    val full="$word — $meaning\n$source"
+    val options=arrayOf(if(saved) "Remove saved meaning" else "Save meaning","Copy with source","Share with source","Look up a word")
+    com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle(word).setItems(options) { _,i ->
+        when(i) {
+            0 -> { vm.library.record("meanings",data,saved); refreshFavorites() }
+            1 -> getSystemService(android.content.ClipboardManager::class.java)
+                .setPrimaryClip(android.content.ClipData.newPlainText(word,full))
+            2 -> startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type="text/plain"
+                putExtra(android.content.Intent.EXTRA_TEXT,full)
+            },"Share meaning"))
+            3 -> {
+                val words=Regex("[\\p{L}]+(?:[-'’][\\p{L}]+)*").findAll(meaning).map { it.value }.distinct().toList()
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Look up")
+                    .setItems(words.toTypedArray()) { _,p -> navigate(words[p]) }.show()
+            }
+        }
+    }.show()
+}
+
 private fun rounded(color:Int,radius:Int) = GradientDrawable().apply {
     setColor(color)
     cornerRadius=radius.toFloat()
 }
 
 private val groups = listOf("form_of" to "Base word","synonyms" to "Synonyms",
-    "antonyms" to "Antonyms","related" to "Related words")
+    "antonyms" to "Antonyms","related" to "Related words",
+    "hypernyms" to "Broader terms", "hyponyms" to "Narrower terms", "coordinate_terms" to "Peer terms",
+    "holonyms" to "Part of", "meronyms" to "Parts")
 
 private fun JSONObject.values(key:String): List<String> {
     val a=optJSONArray(key) ?: return emptyList()
@@ -344,9 +561,11 @@ private fun LinearLayout.links(name:String,words:List<String>,open:(String)->Uni
 internal fun renderEntry(body: LinearLayout, card: JSONObject, section:Int=0,
                          open:(String)->Unit={}, offset: Int = 0, word:String = "", variants:List<String> = emptyList(),
                          seenExamples: MutableSet<String> = mutableSetOf(),
-                         seenForms: MutableSet<String> = mutableSetOf()) = with(body) {
+                         seenForms: MutableSet<String> = mutableSetOf(),
+                         rows:MutableList<(LinearLayout)->Unit>? = null,
+                         actions:((JSONObject,JSONObject)->Unit)?=null, matched:Set<Int> = emptySet()) = with(body) {
     val senses = card.getJSONArray("senses")
-    val items = (0 until senses.length()).distinctBy { senses.getJSONObject(it).toString() }.filter { i ->
+    val items = (0 until senses.length()).filter { i ->
         val s=senses.getJSONObject(i)
         section == 0 || groups.any { s.has(it.first) }
     }
@@ -370,27 +589,36 @@ internal fun renderEntry(body: LinearLayout, card: JSONObject, section:Int=0,
         else -> ""
     }
     val start=childCount
-    val heading=label(pos.replaceFirstChar { it.uppercase() }+source,17,R.color.accent,true)
+    val name=pos.replaceFirstChar { it.uppercase() }+source
     val marker=when(pos) { "noun","proper noun" -> "●"; "verb" -> "◆"; "adjective" -> "▲"; else -> "▪" }
-    val title=marker+"  "+heading.text
+    val title=marker+"  "+name
+    val heading=if(rows==null) label(name,17,R.color.accent,true) else null
     val ipa=card.values("ipa")
-    if (section==0 && ipa.isNotEmpty()) label(ipa.joinToString("  ·  "),15,R.color.muted)
+    if (rows==null && section==0 && ipa.isNotEmpty()) label(ipa.joinToString("  ·  "),15,R.color.muted)
     for (i in items) {
         val sense=senses.getJSONObject(i)
+        val showExample=section==0 && sense.has("example") && seenExamples.add(exampleKey(sense.getString("example")))
+        fun draw(target:LinearLayout) = with(target) {
+        if(rows!=null && i==items.first()) {
+            label(title,17,R.color.accent,true)
+            if(section==0 && ipa.isNotEmpty()) label(ipa.joinToString("  ·  "),15,R.color.muted)
+        }
         val panel=context.column(13)
         panel.background=rounded(context.getColor(R.color.surface),context.dp(14)).apply {
             setStroke(context.dp(1),context.getColor(R.color.line))
         }
         addView(panel,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=context.dp(9) })
-        val tags=sense.values("labels").filterNot { it=="form-of" || it=="alt-of" }.map { it.replace('-',' ') }
+        val tags=(sense.values("labels")+sense.values("topics")).distinct().filterNot { it=="form-of" || it=="alt-of" }.map { it.replace('-',' ') }
         if (section == 0 && tags.isNotEmpty()) panel.label(tags.joinToString(" · "),13,R.color.muted)
         val number = offset + i + 1
+        panel.tag="sense-${number-1}"
+        if(number-1 in matched) panel.label("Matches your clue",14,R.color.accent,true)
         if (section == 1) panel.label("Meaning $number",14,R.color.muted,true)
         else panel.label("$number.  "+sense.getString("meaning")).apply {
             setLineSpacing(0f,1.12f)
             setTextIsSelectable(true)
         }
-        if (section==0 && sense.has("example") && seenExamples.add(exampleKey(sense.getString("example")))) {
+        if (showExample) {
             panel.label("“"+sense.getString("example")+"”",15).apply {
                 if(word.isNotEmpty()) emphasize(variants+word)
                 background=rounded(ColorUtils.blendARGB(context.getColor(R.color.surface),context.accent,0.08f),context.dp(9))
@@ -398,13 +626,26 @@ internal fun renderEntry(body: LinearLayout, card: JSONObject, section:Int=0,
                 setTextIsSelectable(true)
             }
         }
-        if (section==0 && sense.has("synset") && sense.has("example")) {
+        if (showExample && sense.has("synset")) {
             panel.label("Open English WordNet · "+sense.getString("synset"),13,R.color.muted)
                 .setTextIsSelectable(true)
         }
-        if (section==1) for ((key,name) in groups) panel.links(name,sense.values(key),open)
+        if(section==0 && actions!=null) {
+            val label=panel.label("Meaning options  ›",14,R.color.accent,true)
+            label.minHeight=context.dp(48)
+            label.gravity=Gravity.CENTER_VERTICAL
+            label.contentDescription="Options for meaning $number"
+            label.setOnClickListener { actions(sense,card) }
+        }
+        if (section==1) for ((key,group) in groups) panel.links(group,sense.values(key),open)
+        Unit
+        }
+        if(rows==null) draw(body) else rows.add(::draw)
     }
-    if (section==1) links("Other forms",forms,open)
+    if (section==1 && forms.isNotEmpty()) {
+        if(rows==null) links("Other forms",forms,open) else rows.add { it.links("Other forms",forms,open) }
+    }
+    if(heading==null) return@with
     val children=(start+1 until childCount).map { getChildAt(it) }
     heading.text=title+"   ▾"
     heading.minHeight=context.dp(48)

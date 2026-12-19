@@ -18,7 +18,7 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
     var dictionaryField: EditText? = null
         private set
     private var slots: SlotEditor? = null
-    fun matches(query: Search, counts: Array<IntArray>?) { slots?.matches(query,counts) }
+    fun matches(query: Search, counts: Array<out Map<Char,Int>>?) { slots?.matches(query,counts) }
     private val context = box.context
     private var collect: () -> Search = { draft }
     fun value() = collect()
@@ -56,7 +56,12 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
         val toolbar = box.row()
         val advanced = context.column()
         val toggle = toolbar.action("More filters") {}
+        var tools = draft.filters
+        val rules = if (pattern) toolbar.action("Clues") {} else null
         toolbar.action("Clear all",click=reset)
+        val description = if (pattern) box.label(tools.summary(),14,R.color.accent).apply {
+            isVisible = tools.active
+        } else null
         box.addView(advanced)
         val grid = if (pattern) SlotEditor(box,draft,previewRule) { changed() } else null
         slots=grid
@@ -67,9 +72,9 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
             box.field("Letters, e.g. listen",draft.text)
         } else null
         val subset = if (!pattern) box.check("Include shorter words",draft.subsets) else null
-        val flexible = pattern && (draft.variable || '*' in draft.text)
+        val flexible = pattern && (draft.variable || '*' in draft.text.replace("[*]",""))
         fun find() {
-            if (grid != null && !grid.valid && !value().variable && !grid.resize()) return
+            if (grid != null && (grid.configured || !tools.active || grid.hasSize) && !grid.valid && !value().variable && !grid.resize()) return
             submit(value())
         }
         rack?.imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -78,10 +83,10 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
         }
         dock.action("Find words",true) { find() }.id = R.id.submit
 
-        advanced.isVisible = flexible || draft.copy(text="",positions=emptyList(),subsets=false) != Search(mode)
+        advanced.isVisible = flexible || draft.copy(filters=WordFilters(),text="",positions=emptyList(),subsets=false) != Search(mode)
         fun update() { toggle.text = if (advanced.isVisible) "Hide filters" else "More filters" }
         // Avoid inflating a dozen hidden Material text fields during a swipe.
-        collect = { draft.copy(text = grid?.pattern() ?: rack?.value.orEmpty(),
+        collect = { draft.copy(filters=tools,text = grid?.pattern() ?: rack?.value.orEmpty(),
             positions = grid?.snapshot().orEmpty(), subsets = subset?.isChecked ?: false) }
         fun inflateFilters() {
             if (advanced.childCount > 0) return
@@ -96,6 +101,8 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
             val vowels = advanced.field("Vowel count (a e i o u)",draft.vowels,true)
             advanced.label("Enter a number from 0 to $MAX_LETTERS. For example, 2 matches crane (a and e). Leave blank for any count.",14,R.color.muted)
             val unique = advanced.check("No repeated letters",draft.unique)
+            val expanded = if (pattern) advanced.check("Include names, spaces and punctuation",draft.extended) else null
+            if (pattern) advanced.label("All vocabulary includes these spellings when enabled. A hyphen, apostrophe, space or accent in a square also includes them automatically.",14,R.color.muted)
             val tier = advanced.choice(listOf("Common vocabulary","Extended vocabulary","All vocabulary"),draft.tier).apply { tag = "vocabulary" }
             val part = advanced.choice(parts,draft.part).apply { tag = "grammar" }
             val alpha = advanced.check("Sort A to Z instead of common first",draft.alphabetical)
@@ -127,7 +134,8 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
                 Search(mode,text,must.value,banned.value,starts.value,ends.value,inside.value,
                     if (lengthBox.isVisible) low.value else "",if (lengthBox.isVisible) high.value else "",
                     vowels.value,count.value,unique.isChecked,tier.selectedItemPosition,alpha.isChecked,
-                    part.selectedItemPosition,subset?.isChecked ?: false,slots,dynamic,repeats?.value.orEmpty())
+                    part.selectedItemPosition,subset?.isChecked ?: false,slots,dynamic,repeats?.value.orEmpty(),
+                    extended = expanded?.isChecked == true,filters=tools)
             }
             if (pattern && grid!=null) {
                 val presets=advanced.row()
@@ -140,6 +148,7 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
                 }
                 presets.action("5-letter puzzle") {
                     gap?.isChecked=false
+                    expanded?.isChecked = false
                     tier.setSelection(0)
                     grid.setLength(5)
                     advanced.isVisible=false
@@ -150,6 +159,10 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
             if (pattern) {
                 listOfNotNull(must,banned,starts,ends,inside,count,repeats,vowels,variable,low,high).forEach {
                     it.doAfterTextChanged { changed() }
+                }
+                expanded?.setOnCheckedChangeListener { _, checked ->
+                    if (checked) tier.setSelection(2)
+                    changed()
                 }
                 listOf(unique,alpha).forEach { it.setOnCheckedChangeListener { _,_ -> changed() } }
                 for (spinner in listOf(tier,part)) {
@@ -165,6 +178,22 @@ class SearchForm(private val box: LinearLayout, private val draft: Search,
                         }
                     }
                 }
+            }
+        }
+        rules?.setOnClickListener {
+            context.searchTools(tools,::value,previewRule) { options, positions ->
+                tools=options
+                if (options.wider || positions!=null) {
+                    inflateFilters()
+                    advanced.findViewWithTag<android.widget.Spinner>("vocabulary")?.setSelection(2)
+                }
+                if (positions!=null) {
+                    advanced.findViewWithTag<android.widget.CheckBox>("Use a variable length instead of squares")?.isChecked=false
+                    grid?.replacePositions(positions)
+                }
+                description?.text=tools.summary()
+                description?.isVisible=tools.active
+                changed()
             }
         }
         if (advanced.isVisible) inflateFilters()

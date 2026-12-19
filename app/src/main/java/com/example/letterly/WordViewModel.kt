@@ -85,7 +85,7 @@ class WordViewModel(app: Application, private val saved: SavedStateHandle) : And
         scrollStates.remove(section)
         this.remember(query)
         saved.remove<String>("result-$section")
-        if (live && query.text.isBlank()) {
+        if (live && query.text.isBlank() && !query.filters.active) {
             state.value = Screen.Form
             return
         }

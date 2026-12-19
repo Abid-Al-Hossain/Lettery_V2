@@ -12,6 +12,8 @@ Letterly searches **780,508 A–Z spellings** for puzzles. Dictionary also cover
 
 [Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [What’s new in 3.1.0](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.1.0)
 
+[Preview the new games, daily exam and custom themes](docs/PLAY_AND_LEARN.md) in the development build.
+
 ## Download and install
 
 1. [Download Letterly-3.1.0.apk](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk) on your Android phone. You can [check the file’s SHA-256](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk.sha256) before installing.

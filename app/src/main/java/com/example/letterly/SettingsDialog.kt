@@ -35,7 +35,11 @@ internal class ScreenPreview(private val host: Letterly) {
         for (view in listOf(header,tabs,sections,host.findViewById<View>(R.id.statusInset))) {
             val old = view.background
             undo += { view.background = old }
-            view.background = ColorDrawable(if (view === sections) palette.getColor(R.color.canvas) else palette.barColor)
+            view.background=when(view) {
+                header -> palette.header(choice.skin)
+                sections -> ColorDrawable(if(choice.skin.black) Color.BLACK else palette.getColor(R.color.canvas))
+                else -> ColorDrawable(palette.barColor)
+            }
         }
         val face = host.faces()[choice.font]
         fun tint(view: View, inHeader: Boolean) {
@@ -49,9 +53,23 @@ internal class ScreenPreview(private val host: Letterly) {
                     val current = view.currentTextColor
                     when {
                         view is MaterialButton -> {
-                            val tint = view.backgroundTintList
-                            undo += { view.backgroundTintList = tint }
-                            if (tint?.defaultColor == host.accent) {
+                            val tint=view.backgroundTintList
+                            val radius=view.cornerRadius
+                            val stroke=view.strokeColor
+                            val width=view.strokeWidth
+                            val icon=view.iconTint
+                            val ripple=view.rippleColor
+                            undo += {
+                                view.backgroundTintList=tint
+                                view.cornerRadius=radius
+                                view.strokeColor=stroke
+                                view.strokeWidth=width
+                                view.iconTint=icon
+                                view.rippleColor=ripple
+                            }
+                            val primary=tint?.defaultColor==host.accent || (host.skin.custom && tint?.defaultColor==host.skin.fill)
+                            if(choice.skin.custom) view.paintSkin(choice.skin,primary,palette)
+                            else if (primary) {
                                 view.setBackgroundColor(palette.accent)
                                 view.setTextColor(palette.getColor(R.color.on_accent))
                             } else view.setTextColor(palette.accent)
@@ -89,9 +107,11 @@ class SettingsDialog : DialogFragment() {
     private var reading: Job? = null
     private var editing = false
     private var picker: Dialog? = null
+    internal val pickerWindow get()=picker?.window
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        draft = host.currentLook()
+        editing=savedInstanceState?.getBoolean("editing")==true
+        draft = savedInstanceState?.getString("preview")?.let { decodeLook(it,true) } ?: host.currentLook()
         preview = ScreenPreview(host)
         frame = FrameLayout(host)
         render(false)
@@ -101,6 +121,12 @@ class SettingsDialog : DialogFragment() {
             window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             window?.setDimAmount(0.28f)
         }
+    }
+
+    override fun onSaveInstanceState(outState:Bundle) {
+        outState.putBoolean("editing",editing)
+        outState.putString("preview",encodeLook(true))
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStart() {
@@ -127,10 +153,10 @@ class SettingsDialog : DialogFragment() {
         val body = theme.column(14)
         val scroll = ScrollView(host)
         scroll.addView(body)
-        scroll.background = theme.panel(theme.getColor(R.color.canvas),corner=24)
+        scroll.background = theme.panel(if(draft.skin.black) Color.BLACK else theme.getColor(R.color.canvas),corner=24)
         scroll.clipToOutline = true
         val title = body.row()
-        title.background = theme.panel(theme.barColor)
+        title.background = if(draft.skin.custom) theme.header() else theme.panel(theme.barColor)
         title.setPadding(host.dp(14),host.dp(8),host.dp(10),host.dp(8))
         title.label(if (editing) "Appearance" else "Settings",22,bold=true).apply {
             typeface = face.type(host,true)
@@ -171,15 +197,20 @@ class SettingsDialog : DialogFragment() {
                 article("Dictionary sources",listOf("Sources.txt","ESDB.txt","CMU.txt","WordNet.txt","Frequency.txt","MaterialSymbols.txt"))
             }
             option("Font licenses") { choose("Font licenses") }
+            option("Backup and restore") { dismiss(); host.backups.choose() }
             option("Privacy") { article("Privacy",listOf("Privacy.txt")) }
             if (host.upgrade.enabled) option(if (host.upgrade.unlocked) "Lifetime upgrade active" else "Upgrade or restore") {
                 dismiss(); host.upgrade.show()
             }
             body.action("Close") { dismiss() }
         } else {
-            option("Color",palettes.keys.elementAt(draft.palette)) { choose("Color") }
-            option("Display",names[draft.night]) { choose("Display") }
+            option("Color",if(draft.skin.custom) "Custom" else palettes.keys.elementAt(draft.palette)) { choose("Color") }
+            option("Display",if(draft.skin.black) "AMOLED" else names[draft.night]) { choose("Display") }
             option("Typeface",face.name) { choose("Typeface") }
+            body.row().apply {
+                action("Custom theme") { customize() }
+                action("My themes") { themes() }
+            }
             body.check("Reduce motion",draft.reduce).apply {
                 typeface = face.type(host)
                 setOnCheckedChangeListener { _,checked -> draft = draft.copy(reduce=checked) }
@@ -306,7 +337,7 @@ class SettingsDialog : DialogFragment() {
                     sample.text = "Letterly Ag"
                 } else if (kind == "Color") {
                     sample.text = "●"
-                    sample.setTextColor(draft.copy(palette=i).themed(host).barColor)
+                    sample.setTextColor(draft.copy(palette=i,skin=Skin()).themed(host).barColor)
                 } else sample.isVisible = false
                 return row
             }
@@ -316,8 +347,8 @@ class SettingsDialog : DialogFragment() {
             val i = rows.getItem(position)
             picker?.dismiss()
             when (kind) {
-                "Color" -> change(draft.copy(palette=i))
-                "Display" -> change(draft.copy(night=i))
+                "Color" -> change(draft.copy(palette=i,skin=draft.skin.copy(hue=-1,photo="",gradient=false)))
+                "Display" -> change(draft.copy(night=i,skin=draft.skin.copy(black=false)))
                 "Typeface" -> change(draft.copy(font=i))
                 else -> article(labels[i],listOf("fonts/" + fonts[i].key + ".txt"))
             }
@@ -334,5 +365,197 @@ class SettingsDialog : DialogFragment() {
         body.action("Close") { picker?.dismiss() }
         val available = (resources.displayMetrics.heightPixels*0.73f).toInt()
         openPanel(body,if (kind == "Display") minOf(available,host.dp(350)) else available)
+    }
+
+    private val themeFiles get()=host.getSharedPreferences("themes",0)
+    private fun encodeLook(local:Boolean):String {
+        val style=if(local) draft.skin else draft.skin.copy(photo="")
+        return org.json.JSONArray(listOf("Letterly-v1",draft.palette,draft.night,draft.font,draft.reduce,style.code())).toString()
+    }
+    private fun decodeLook(raw:String,local:Boolean):Appearance {
+        val a=org.json.JSONArray(raw)
+        require(a.length()==6 && a.getString(0)=="Letterly-v1")
+        val style=Skin.parse(a.getString(5))
+        return Appearance(a.getInt(1),a.getInt(2),a.getInt(3),a.getBoolean(4),
+            if(local) style else style.copy(photo="")).apply {
+            require(palette in palettes.values.indices && night in 0..2 && font in host.faces().indices)
+        }
+    }
+
+    private fun notice(msg:String)=Toast.makeText(host,msg,Toast.LENGTH_LONG).show()
+    private val saveTheme=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if(uri!=null) lifecycleScope.launch {
+            val resolver=host.contentResolver
+            val content=encodeLook(false)
+            try {
+                withContext(Dispatchers.IO) { checkNotNull(resolver.openOutputStream(uri,"wt")).use { it.write(content.toByteArray()) } }
+                notice("Theme exported without private photos")
+            } catch(e:CancellationException) { throw e }
+            catch(_:Exception) { notice("Could not export theme") }
+        }
+    }
+    private val readTheme=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri!=null) lifecycleScope.launch {
+            val resolver=host.contentResolver
+            try {
+                val raw=withContext(Dispatchers.IO) {
+                    checkNotNull(resolver.openInputStream(uri)).bufferedReader().use { reader ->
+                        val data=StringBuilder()
+                        while(true) {
+                            val n=reader.read()
+                            if(n<0) break
+                            require(data.length<2048)
+                            data.append(n.toChar())
+                        }
+                        data.toString()
+                    }
+                }
+                change(decodeLook(raw,false))
+            } catch(e:CancellationException) { throw e }
+            catch(_:Exception) { notice("Choose a Letterly theme file") }
+        }
+    }
+    private val choosePhoto=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if(uri!=null) lifecycleScope.launch {
+            val owner=host
+            try {
+                val id=withContext(Dispatchers.IO) {
+                    val options=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                    fun read()=owner.contentResolver.openInputStream(uri).use { android.graphics.BitmapFactory.decodeStream(it,null,options) }
+                    read()
+                    require(options.outWidth>0 && options.outHeight>0)
+                    while(maxOf(options.outWidth,options.outHeight)/options.inSampleSize.coerceAtLeast(1)>1200)
+                        options.inSampleSize=options.inSampleSize.coerceAtLeast(1)*2
+                    options.inJustDecodeBounds=false
+                    val input=checkNotNull(read())
+                    val w=minOf(input.width,input.height*6)
+                    val h=minOf(input.height,(input.width/6).coerceAtLeast(1))
+                    val crop=android.graphics.Bitmap.createBitmap(input,(input.width-w)/2,(input.height-h)/2,w,h)
+                    val name=java.util.UUID.randomUUID().toString()
+                    owner.photoFile(name).outputStream().use { check(crop.compress(android.graphics.Bitmap.CompressFormat.JPEG,86,it)) }
+                    name
+                }
+                change(draft.copy(skin=draft.skin.copy(photo=id)))
+            } catch(e:CancellationException) { throw e }
+            catch(_:Exception) { notice("Could not open this image") }
+        }
+    }
+
+    private fun themes() {
+        val panel=host.column(16)
+        panel.background=host.panel(host.getColor(R.color.canvas))
+        panel.label("My themes",21,bold=true)
+        val name=panel.field("Name this preview","")
+        panel.action("Save current preview",true) {
+            val key=name.text.toString().trim()
+            if(key.length !in 1..48 || themeFiles.contains(key)) name.error="Choose a new name of 1–48 characters"
+            else { themeFiles.edit().putString(key,encodeLook(true)).apply(); themes() }
+        }
+        panel.label("Import and export keep colours, fonts and shapes. Private photos stay on this phone.",14,R.color.muted)
+        panel.row().apply {
+            action("Import") { picker?.dismiss();readTheme.launch(arrayOf("*/*")) }
+            action("Export") { picker?.dismiss();saveTheme.launch("Letterly-theme.json") }
+        }
+        themeFiles.all.keys.sortedBy { it.lowercase() }.forEach { key ->
+            panel.row().apply {
+                action(key) {
+                    picker?.dismiss()
+                    runCatching { decodeLook(themeFiles.getString(key,"").orEmpty(),true) }.onSuccess { change(it) }
+                        .onFailure { notice("This theme is incompatible.") }
+                }
+                action("Remove") {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(host).setTitle("Remove $key?")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Remove") { _,_ ->
+                            themeFiles.edit().remove(key).apply()
+                            themes()
+                        }.show()
+                }
+            }
+        }
+        panel.action("Close") { picker?.dismiss() }
+        openPanel(ScrollView(host).apply { addView(panel) },(resources.displayMetrics.heightPixels*0.72f).toInt())
+    }
+
+    private fun customize() {
+        val panel=host.column(14)
+        panel.background=host.panel(host.getColor(R.color.canvas))
+        val sample=panel.label("",16,bold=true).apply {
+            gravity=Gravity.CENTER
+            minHeight=host.dp(60)
+        }
+        var value=draft.skin.run { if(custom) this else copy(hue=255) }
+        lateinit var hue:SeekBar
+        lateinit var chroma:SeekBar
+        lateinit var wheel:HueWheel
+        fun refresh() {
+            wheel.hue=value.hue
+            wheel.chroma=value.chroma
+            wheel.invalidate()
+            val fg=Tone.on(value.fill)
+            sample.setTextColor(fg)
+            sample.background=host.panel(value.fill,corner=value.radius)
+            sample.text="Letterly   #%06X   %.2f:1".format(value.fill and 0xffffff,Tone.contrast(fg,value.fill))
+            val next=draft.copy(skin=value)
+            preview.show(next,next.themed(host))
+        }
+        wheel=HueWheel(host) { h,c ->
+            hue.progress=h
+            chroma.progress=c
+        }
+        panel.addView(wheel,LinearLayout.LayoutParams(host.dp(164),host.dp(164)).apply { gravity=Gravity.CENTER_HORIZONTAL })
+        fun slider(name:String,limit:Int,start:Int,update:(Int)->Unit):SeekBar {
+            val row=panel.row()
+            val caption=row.label("$name $start",14)
+            caption.layoutParams=LinearLayout.LayoutParams(host.dp(111),-2)
+            val bar=SeekBar(host)
+            bar.contentDescription=name
+            bar.max=limit
+            bar.progress=start
+            row.addView(bar,LinearLayout.LayoutParams(0,host.dp(48),1f))
+            bar.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
+                override fun onStartTrackingTouch(bar:SeekBar) {}
+                override fun onStopTrackingTouch(bar:SeekBar) {}
+                override fun onProgressChanged(bar:SeekBar,n:Int,user:Boolean) {
+                    caption.text="$name $n"
+                    update(n)
+                    refresh()
+                }
+            })
+            return bar
+        }
+        hue=slider("Hue",359,value.hue) { value=value.copy(hue=it) }
+        chroma=slider("Chroma",36,value.chroma) { value=value.copy(chroma=it) }
+        slider("Lightness",100,value.light) { value=value.copy(light=it) }
+        slider("Corners",28,value.radius) { value=value.copy(radius=it) }
+        panel.check("Gradient header",value.gradient).setOnCheckedChangeListener { _,on ->
+            value=value.copy(gradient=on,photo="");refresh()
+        }
+        panel.check("AMOLED black",value.black).setOnCheckedChangeListener { _,on ->
+            value=value.copy(black=on);refresh()
+        }
+        val pick=panel.action("Choose header photo") {}
+        if(value.photo.isNotEmpty()) {
+            slider("Photo",100,value.opacity) { value=value.copy(opacity=it) }
+            panel.action("Remove photo") { value=value.copy(photo="");refresh() }
+        }
+        panel.label("The header and button colours adjust for readability. Tap Preview, then Apply to keep your changes.",14,R.color.muted)
+        val bottom=panel.row()
+        var keep=false
+        bottom.action("Cancel") { picker?.dismiss() }
+        bottom.action("Preview",true) {
+            keep=true
+            picker?.dismiss()
+            change(draft.copy(skin=value))
+        }
+        pick.setOnClickListener {
+            keep=true
+            picker?.dismiss()
+            change(draft.copy(skin=value))
+            choosePhoto.launch(androidx.activity.result.PickVisualMediaRequest(
+                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        openPanel(ScrollView(host).apply { addView(panel) },(resources.displayMetrics.heightPixels*0.84f).toInt())
+        picker?.setOnDismissListener { if(!keep && isAdded && dialog?.isShowing==true) preview.show(draft,draft.themed(host)) }
+        refresh()
     }
 }

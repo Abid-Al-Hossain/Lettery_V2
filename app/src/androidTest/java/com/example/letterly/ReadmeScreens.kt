@@ -29,6 +29,8 @@ class ReadmeScreens {
     @Test fun capture() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("captureReadme") == "true")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // The disposable guide build always captures the same default style.
+        if(context.packageName.endsWith(".guide")) check(context.look.edit().clear().commit())
         val tours = context.getSharedPreferences("tours",0)
         val previous = tours.all
         val output = File(context.cacheDir,"readme").apply { mkdirs() }

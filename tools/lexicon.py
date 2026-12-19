@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'build/lexicon'
 OUT = ROOT / 'app/src/main/assets'
 REV = 'fb126c0b3666c73ee6e2e76a0302c3725cca0ac7'
-RAW = 'https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz'
+RAW = 'https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz'
+SNAPSHOT = 'https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz'
 OEWN = 'https://en-word.net/static/english-wordnet-2025.xml.gz'
 POS = {'noun': 1, 'verb': 2, 'adj': 4, 'adv': 8, 'pron': 16, 'prep': 32,
        'conj': 64, 'intj': 128, 'det': 256, 'num': 512, 'article': 1024}
@@ -58,11 +59,14 @@ def entry(row):
                         and not e.get('ref') and illustrates(e['text'], forms)), None)
         if example:
             item['example'] = example
-        tags = unique(sense.get('tags', []), 4)
+        topics = unique(sense.get('topics', []), 24)
+        if topics:
+            item['topics'] = topics
+        tags = unique(sense.get('tags', []), 16)
         if tags:
             item['labels'] = tags
         # Never guess which of several definitions a headword-level link describes.
-        for key in ('synonyms', 'antonyms', 'related', 'form_of'):
+        for key in ('synonyms', 'antonyms', 'related', 'form_of', 'hypernyms', 'hyponyms', 'coordinate_terms', 'meronyms', 'holonyms'):
             links = list(sense.get(key, []))
             if len(raw) == 1:
                 links.extend(link for link in row.get(key, []) if not link.get('sense'))
@@ -73,12 +77,25 @@ def entry(row):
         senses.append(item)
     if not senses:
         return None
-    data = {'pos': row['pos'], 'senses': senses[:16]}
+    data = {'pos': row['pos'], 'senses': senses}
     etym = row.get('etymology_text')
     if etym:
         data['origin'] = etym
     if row.get("word"):
         data["sourceTitle"] = row["word"]
+    splits = unique(('·'.join(h['parts']) for h in row.get('hyphenations', [])
+                     if isinstance(h, dict) and h.get('parts')), 4)
+    if splits:
+        data['division'] = splits
+    accents = unique((' / '.join(sound.get('tags', [])) + '  ' + sound['ipa']
+                      for sound in row.get('sounds', []) if sound.get('tags') and sound.get('ipa')), 8)
+    if accents:
+        data['accents'] = accents
+    inflections = unique((f['form']+' · '+', '.join(f['tags']) for f in row.get('forms', [])
+                          if f.get('form') not in (None, row['word'], '-', 'no-table-tags') and f.get('tags')
+                          and 'table-tags' not in f['tags']), 32)
+    if inflections:
+        data['grammar'] = inflections
     data['ipa'] = unique((s.get('ipa') for s in row.get('sounds', [])), 4)
     data['forms'] = unique((f.get('form') for f in row.get('forms', [])
                             if f.get('form') not in (row['word'], '-', 'no-table-tags')
@@ -129,6 +146,17 @@ def wordnet(db, path):
     import xml.etree.ElementTree as ET
     import collections
     members = collections.defaultdict(list)
+    # Resolve relation targets by synset, including forward references.
+    related = collections.defaultdict(list)
+    with gzip.open(path) as stream:
+        for _, node in ET.iterparse(stream):
+            if node.tag == 'LexicalEntry':
+                lemma = clean_title(node.find('Lemma').get('writtenForm'))
+                for sense in node.findall('Sense'):
+                    related[sense.get('synset')].append(lemma)
+                node.clear()
+            elif node.tag == 'Synset':
+                node.clear()
     names = {}
     pos = {'n':'noun', 'v':'verb', 'a':'adj', 's':'adj', 'r':'adv'}
     count = 0
@@ -147,7 +175,7 @@ def wordnet(db, path):
                 gloss = node.findtext('Definition')
                 examples = [x.text for x in node.findall('Example') if x.text and not x.get('source')]
                 for word, opposite in group:
-                    if not gloss or not word or not examples:
+                    if not gloss or not word:
                         continue
                     # Require the actual headword or a recorded inflection in the example.
                     previous = db.execute('SELECT data FROM cards WHERE word=?', (word,)).fetchone()
@@ -160,10 +188,15 @@ def wordnet(db, path):
                     example = next((x for x in examples if len(x) <= 320 and
                                     any(re.search(r'(?<!\w)' + re.escape(f) + r'(?!\w)', x.lower())
                                         for f in forms)), None)
-                    if not example:
-                        continue
                     item = {'meaning':gloss, 'synset':node.get('id')}
-                    if usable(example):
+                    for rel, label in [('hypernym','hypernyms'),('hyponym','hyponyms'),
+                                       ('mero_part','meronyms'),('holo_part','holonyms')]:
+                        targets = unique((name for r in node.findall("SynsetRelation")
+                                          if r.get("relType") == rel for name in related[r.get("target")]
+                                          if name != word), 12)
+                        if targets:
+                            item[label] = targets
+                    if example and usable(example):
                         item['example'] = example
                     synonyms = unique((w for w, _ in group if w != word), 10)
                     antonyms = unique((names.get(x) for x in opposite), 10)
@@ -175,25 +208,31 @@ def wordnet(db, path):
                     count += 1
                 node.clear()
     db.commit()
-    print(count, 'WordNet example senses')
+    print(count, 'WordNet senses',flush=True)
 
 
 def build():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repack', action='store_true')
+    parser.add_argument('--snapshot', action='store_true',
+                        help='Use the already downloaded English-only archive for reproducible builds')
+    parser.add_argument('--extract-only', action='store_true')
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
-    raw = WORK / 'english.jsonl.gz'
+    raw = WORK / ('english.jsonl.gz' if args.snapshot else 'raw-wiktextract-data.jsonl.gz')
     oewn = WORK / 'oewn.xml.gz'
     db = sqlite3.connect(WORK / 'cards.sqlite')
     db.executescript('PRAGMA cache_size=-64000; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;')
     if not args.repack:
+        if args.snapshot and not raw.is_file():
+            raise FileNotFoundError("Supply the archived english.jsonl.gz or use the default raw feed")
         download(RAW, raw)
         download(OEWN, oewn)
         extract(db, raw)
         wordnet(db, oewn)
-    package(db, raw)
+    if not args.extract_only:
+        package(db, raw)
 
 
 CMU = '74790861f652b15e4ac49015a90074ad62a27690'
@@ -320,7 +359,7 @@ def package(db, raw):
     oewn_hash = hashlib.sha256((WORK / 'oewn.xml.gz').read_bytes()).hexdigest()
     from compact import pack
     pack(output, dict(extra=extra, wordnet=OEWN, wordnetHash=oewn_hash, words=total,
-                      cards=details, tiers=stats, source=RAW, sourceHash=source.hexdigest(), esdb=REV, cmudict=CMU))
+                      cards=details, tiers=stats, source=SNAPSHOT if raw.name == "english.jsonl.gz" else RAW, sourceHash=source.hexdigest(), esdb=REV, cmudict=CMU))
 
 
 if __name__ == '__main__':

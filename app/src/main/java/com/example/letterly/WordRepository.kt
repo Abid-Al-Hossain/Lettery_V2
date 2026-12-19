@@ -10,6 +10,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.security.DigestOutputStream
@@ -56,18 +57,70 @@ class WordRepository(private val context: Context) {
             connection.execSQL("CREATE TABLE IF NOT EXISTS my_links(src TEXT,kind INTEGER,target TEXT,owner TEXT)")
             connection.execSQL("ATTACH DATABASE ? AS book", arrayOf(target.path))
             connection.execSQL("""CREATE TEMP VIEW personal_words AS
-                SELECT puzzle AS word,length(puzzle) AS size,2 AS tier,bits,signature,0 AS pop
+                SELECT puzzle AS word,length(puzzle) AS size,2 AS tier,bits,signature,0 AS pop,rowid AS id,
+                coalesce((SELECT flags FROM personal_meta WHERE title=personal.word),0) AS flags
                 FROM personal WHERE puzzle IS NOT NULL""")
             connection.execSQL("""CREATE TEMP VIEW words AS
                 SELECT word,size,tier,bits,signature,pop FROM book.words
-                UNION ALL SELECT * FROM personal_words""")
+                UNION ALL SELECT word,size,tier,bits,signature,pop FROM personal_words""")
             connection.execSQL("""CREATE TEMP VIEW links AS
                 SELECT src,kind,target FROM book.links UNION ALL SELECT src,kind,target FROM my_links""")
+            connection.execSQL("""CREATE TEMP TABLE personal_meta(id INTEGER, title TEXT PRIMARY KEY, flags INTEGER,
+                word TEXT, size INTEGER, bits INTEGER, repeated INTEGER, grid TEXT, grid_size INTEGER, pop INTEGER, tier INTEGER)""")
+            connection.execSQL("CREATE TEMP VIEW personal_extra AS SELECT * FROM personal_meta WHERE title IN (SELECT word FROM personal WHERE puzzle IS NULL)")
+            connection.execSQL("CREATE TEMP TABLE personal_clues(term TEXT,doc INTEGER,sense INTEGER)")
+            connection.rawQuery("SELECT rowid,word,bits,json FROM personal",null).use {
+                while (it.moveToNext()) indexPersonal(connection,it.getLong(0),it.getString(1),it.getInt(2),JSONArray(it.getString(3)))
+            }
             db = connection
         } catch (e: Exception) {
             connection.close()
             throw e
         }
+    }
+
+    private fun indexPersonal(connection: SQLiteDatabase, id:Long, title: String, bits: Int, blocks:JSONArray) {
+        val key = patternKey(title)
+        val grid = gridKey(key)
+        val letters = key.filter { it.isLetter() }
+        var flags = 0
+        var number = 0
+        val words = Regex("[\\p{L}\\p{N}]+")
+        for (i in 0 until blocks.length()) {
+            val entry = blocks.getJSONObject(i)
+            if (entry.optString("pos")=="name") flags = flags or 1
+            val senses = entry.getJSONArray("senses")
+            for (j in 0 until senses.length()) {
+                number++
+                val sense=senses.getJSONObject(j)
+                val tokens=words.findAll(sense.getString("meaning").lowercase()).map { it.value }.toMutableSet()
+                sense.optJSONArray("labels")?.let { labels ->
+                    for(k in 0 until labels.length()) when(labels.getString(k).lowercase()) {
+                        "place","toponym" -> flags=flags or 2
+                        "abbreviation","initialism","acronym" -> flags=flags or 4
+                        "archaic","obsolete","dated","historical" -> flags=flags or 256
+                    }
+                }
+                sense.optJSONArray("topics")?.let { topics ->
+                    flags = flags or 512
+                    for (k in 0 until topics.length()) {
+                        val topic=topics.getString(k).lowercase()
+                        if(topic in setOf("geography","places","cities","countries","rivers","towns","villages","geographical")) flags=flags or 2
+                        words.findAll(topic).forEach { tokens.add("#"+it.value) }
+                    }
+                }
+                for (token in tokens) connection.execSQL("INSERT INTO personal_clues VALUES(?,?,?)",arrayOf<Any>(token,id,number))
+            }
+        }
+        val attrs = listOf(title.length>1 && title.all { it.isUpperCase() }, '-' in key, '\'' in key, ' ' in key,
+            key.any { it.isDigit() }, lookupKey(key)!=key, false, false,
+            letters==key && key.length>1 && key==key.reversed(),
+            key.zipWithNext().any { (a,b) -> a.isLetter() && a==b },
+            key.zipWithNext().any { (a,b) -> a in 'a'..'z' && b in 'a'..'z' && kotlin.math.abs(a-b)==1 })
+        attrs.forEachIndexed { i, match -> if (match) flags=flags or (1 shl (i+2)) }
+        connection.execSQL("INSERT INTO personal_meta VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            arrayOf<Any>(id,title,flags,key,key.codePointCount(0,key.length),bits,
+                if (letters.toSet().size < letters.length) 1 else 0,grid,grid.codePointCount(0,grid.length),0,2))
     }
 
     private fun personalWord(text: String) = db.rawQuery(
@@ -81,13 +134,66 @@ class WordRepository(private val context: Context) {
     }
 
     suspend fun saveWord(original: String?, title: String, entries: JSONArray) = withContext(Dispatchers.IO) {
+        val result=transaction { storeWord(original,title,entries) }
+        invalidateCards()
+        result
+    }
+
+    private fun <T> transaction(action:()->T):T {
+        db.beginTransaction()
+        try {
+            val result=action()
+            db.setTransactionSuccessful()
+            return result
+        } finally { db.endTransaction() }
+    }
+
+    internal fun snapshot():JSONObject = transaction {
+        val words=JSONObject()
+        val notes=JSONObject()
+        db.rawQuery("SELECT word,json FROM personal",null).use {
+            while(it.moveToNext()) words.put(it.getString(0),JSONArray(it.getString(1)))
+        }
+        db.rawQuery("SELECT word,sentence FROM examples",null).use {
+            while(it.moveToNext()) notes.put(it.getString(0),it.getString(1))
+        }
+        JSONObject().put("words",words).put("notes",notes)
+    }
+
+    internal fun importPersonal(snapshot:JSONObject,overwrite:Boolean):Int {
+        val skipped=transaction {
+            var skippedCount=0
+            val words=snapshot.getJSONObject("words")
+            for(title in words.keys()) {
+                val entries=words.getJSONArray(title)
+                val old=personalWord(title)
+                if((old!=null && !overwrite) || (old==null && lookup(title).isNotEmpty())) {
+                    skippedCount++
+                    continue
+                }
+                require(title==headword(title))
+                for(i in 0 until entries.length()) {
+                    val block=entries.getJSONObject(i)
+                    require(block.getString("source")=="personal" && block.getString("pos") in personalParts)
+                    require(block.getJSONArray("senses").length()==1)
+                }
+                storeWord(old,title,entries)
+            }
+            val notes=snapshot.getJSONObject("notes")
+            val strategy=if(overwrite) "REPLACE" else "IGNORE"
+            for(title in notes.keys()) db.execSQL("INSERT OR $strategy INTO examples VALUES(?,?)",arrayOf(title,notes.getString(title)))
+            skippedCount
+        }
+        invalidateCards()
+        return skipped
+    }
+
+    private fun storeWord(original:String?, title:String, entries:JSONArray):String {
         val word = headword(title)
         require(word.length in 1..256 && word.any { it.isLetter() }) { "Enter a word or phrase of up to 256 characters." }
         val puzzle = word.lowercase().takeIf { it.all { c -> c in 'a'..'z' } }
         require(entries.length()>0)
-        db.beginTransaction()
-        try {
-            if (original!=null) {
+        if (original!=null) {
                 removeEntry(original)
                 if (word != original) db.execSQL("UPDATE examples SET word=? WHERE word=?", arrayOf(word,original))
             }
@@ -116,13 +222,15 @@ class WordRepository(private val context: Context) {
             }
             db.execSQL("INSERT INTO personal VALUES(?,?,?,?,?,?)",arrayOf<Any?>(word,lookupKey(word),puzzle,bits,
                 puzzle?.toList()?.sorted()?.joinToString(""),entries.toString()))
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
-        word
+            val rowId = db.rawQuery("SELECT rowid FROM personal WHERE word=?",arrayOf(word)).use { it.moveToFirst(); it.getLong(0) }
+            indexPersonal(db,rowId,word,bits,entries)
+        return word
     }
 
     private fun removeEntry(word: String) {
         check(db.delete("personal","word=?",arrayOf(word))==1)
+        db.delete("personal_clues","doc IN (SELECT id FROM personal_meta WHERE title=?)",arrayOf(word))
+        db.delete("personal_meta","title=?",arrayOf(word))
         db.delete("my_links","owner=?",arrayOf(word))
     }
 
@@ -133,6 +241,7 @@ class WordRepository(private val context: Context) {
             db.delete("examples","word=?", arrayOf(word))
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        invalidateCards()
     }
 
     private fun lookup(word: String): List<String> {
@@ -217,12 +326,26 @@ class WordRepository(private val context: Context) {
     suspend fun saveExample(word: String, sentence: String) = withContext(Dispatchers.IO) {
         if (sentence.isBlank()) db.delete("examples", "word=?", arrayOf(word))
         else db.execSQL("INSERT OR REPLACE INTO examples(word,sentence) VALUES(?,?)", arrayOf(word,sentence.trim()))
-        Unit
+        invalidateCards()
     }
 
     suspend fun baseWords(word:String) = withContext(Dispatchers.IO) {
         db.rawQuery("SELECT base FROM variants WHERE form=? ORDER BY base LIMIT 12",arrayOf(word)).use {
             buildList { while(it.moveToNext()) add(it.getString(0)) }
+        }
+    }
+
+    suspend fun pronunciations(word: String) = withContext(Dispatchers.IO) {
+        db.rawQuery("SELECT arp,stresses FROM book.phones WHERE word=?",arrayOf(word.lowercase())).use {
+            buildList { while (it.moveToNext()) add(it.getString(0) to it.getString(1)) }
+        }
+    }
+
+    suspend fun spellingVariants(word: String) = withContext(Dispatchers.IO) {
+        val key=lookupKey(word)
+        db.rawQuery("SELECT word FROM book.words WHERE word=? UNION SELECT word FROM extra WHERE folded=? " +
+            "UNION SELECT word FROM personal WHERE folded=?",arrayOf(key,key,key)).use {
+            buildList { while (it.moveToNext()) if (it.getString(0)!=word) add(it.getString(0)) }
         }
     }
 
@@ -237,14 +360,54 @@ class WordRepository(private val context: Context) {
         }
     }
 
+    // Keep filtering on the normalized key, returning the exact title for cards and exports.
+    private fun Plan.sources(countOnly: Boolean = false, keysOnly: Boolean = false): String {
+        val columns = when {
+            countOnly -> "count(*) AS n"
+            keysOnly -> "word"
+            else -> "word AS result,pop,tier"
+        }
+        fun personal(sql:String) = sql.replace("book.clues","personal_clues")
+        val base = "SELECT $columns FROM book.words WHERE $where UNION ALL " +
+            "SELECT $columns FROM personal_words WHERE ${personal(where)}"
+        if (!extended) return base
+        val condition = where.replace(noDuplicates, "repeated=0")
+        val extra = if (countOnly || keysOnly) columns else "title AS result,pop,tier"
+        fun source(table: String) = if (!grid) table else
+            "(SELECT grid AS word,grid_size AS size,title,bits,repeated,pop,tier,flags,id FROM $table)"
+        return "$base UNION ALL SELECT $extra FROM ${source("book.pattern_extra")} WHERE $condition " +
+            "UNION ALL SELECT $extra FROM ${source("personal_extra")} WHERE ${personal(condition)}"
+    }
+
+    private fun Plan.bindings(): Array<String> =
+        List(if (extended) 4 else 2) { args }.flatten().toTypedArray()
+
+    private fun Plan.ranked(reverse:Boolean = false):String {
+        val direction = if (reverse) " DESC" else ""
+        val rank = if (order == "tier, word") "pop$direction,tier$direction," else ""
+        return sources() + " ORDER BY $rank" + "result$direction"
+    }
+
+    internal suspend fun builtInCount(pattern:String)=withContext(Dispatchers.IO) {
+        require(pattern.length in 1..MAX_LETTERS && pattern.all { it in 'a'..'z' || it=='?' })
+        val clause=if('?' in pattern) "size=? AND word GLOB ?" else "size=? AND word=?"
+        db.rawQuery("SELECT count(*) FROM book.words WHERE $clause",arrayOf(pattern.length.toString(),pattern)).use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
+    }
+
     suspend fun distribution(query: Search) = withContext(Dispatchers.IO) {
         val plan = Matcher.compile(query)
-        val counts = Array(Matcher.slots(query.text).size) { IntArray(26) }
-        db.rawQuery("SELECT word FROM words WHERE "+plan.where,plan.args.toTypedArray()).use {
+        val counts = Array(Matcher.slots(query.text).size) { mutableMapOf<Char,Int>() }
+        db.rawQuery(plan.sources(keysOnly = true),plan.bindings()).use {
             while(it.moveToNext()) {
                 if (it.position % 128 == 0) coroutineContext.ensureActive()
-                val word=it.getString(0)
-                if (word.length==counts.size) word.forEachIndexed { i,c -> counts[i][c-'a']++ }
+                val word = it.getString(0)
+                if (word.length == counts.size) word.forEachIndexed { i,c ->
+                    val map = counts[i]
+                    map[c] = (map[c] ?: 0) + 1
+                }
             }
         }
         counts
@@ -288,7 +451,7 @@ class WordRepository(private val context: Context) {
     }
 
     private fun count(plan: Plan, signal: CancellationSignal) =
-        db.rawQuery("SELECT count(*) FROM words WHERE " + plan.where, plan.args.toTypedArray(), signal)
+        db.rawQuery("SELECT sum(n) FROM (" + plan.sources(true) + ")", plan.bindings(), signal)
             .use { it.moveToFirst(); it.getInt(0) }
 
     suspend fun count(plan: Plan): Int = withContext(Dispatchers.IO) {
@@ -315,12 +478,12 @@ class WordRepository(private val context: Context) {
                 try {
                     // Put ORDER BY on the compound query. Ordering an outer view
                     // forces SQLite to materialize and sort all matching rows first.
-                    val size = if (knownTotal == null) PAGE + 1 else PAGE
-                    val order = if (plan.order == "tier, word") "pop, tier, word" else plan.order
-                    val sql = "SELECT word,pop,tier FROM book.words WHERE ${plan.where} " +
-                        "UNION ALL SELECT word,pop,tier FROM personal_words WHERE ${plan.where} " +
-                        "ORDER BY $order LIMIT $size OFFSET $start"
-                    val args = (plan.args + plan.args).toTypedArray()
+                    val size = if (knownTotal == null) PAGE + 1 else (knownTotal-start).coerceIn(0,PAGE)
+                    val tail = (knownTotal ?: 0) - start - size
+                    val reverse = knownTotal != null && tail in 0 until start
+                    val offset = if (reverse) tail else start
+                    val sql = plan.ranked(reverse) + " LIMIT $size OFFSET $offset"
+                    val args = plan.bindings()
                     val rows = db.rawQuery(sql, args, signal).use {
                         buildList { while (it.moveToNext()) add(it.getString(0)) }
                     }
@@ -330,7 +493,7 @@ class WordRepository(private val context: Context) {
                         rows.size <= PAGE -> start + rows.size
                         else -> count(plan,signal)
                     }
-                    continuation.resume(Results(rows.take(PAGE),total,start,pending))
+                    continuation.resume(Results(if (reverse) rows.reversed() else rows.take(PAGE),total,start,pending))
                 } catch (e: Exception) {
                     continuation.resumeWithException(e)
                 }
@@ -349,9 +512,61 @@ class WordRepository(private val context: Context) {
         }
         db.rawQuery("SELECT payload FROM blocks WHERE id=?",arrayOf((index/128).toString())).use {
             check(it.moveToFirst())
-            InflaterInputStream(it.getBlob(0).inputStream()).bufferedReader().use { input ->
-                JSONArray(input.readText().split('\u0000')[index%128])
+            InflaterInputStream(it.getBlob(0).inputStream()).use { input ->
+                decodeEntry(input, index % 128)
             }
+        }
+    }
+
+    // Each block contains up to 128 NUL-separated UTF-8 records. Decode only the requested one.
+    private fun decodeEntry(input: InflaterInputStream, slot: Int): JSONArray {
+        val buffer = ByteArray(8192)
+        val entry = ByteArrayOutputStream()
+        var current = 0
+        while (true) {
+            val end = input.read(buffer)
+            if (end < 0) break
+            var start = 0
+            for (i in 0 until end) {
+                if (buffer[i].toInt() != 0) continue
+                if (current == slot) {
+                    entry.write(buffer, start, i - start)
+                    return JSONArray(entry.toString("UTF-8"))
+                }
+                current++
+                start = i + 1
+            }
+            if (current == slot) entry.write(buffer, start, end - start)
+        }
+        check(current == slot)
+        return JSONArray(entry.toString("UTF-8"))
+    }
+
+    // Shared read-only snapshots. Never publish an old read after a personal edit.
+    internal data class CardData(val entries: List<JSONObject>, val usage: ContextExample?,
+        val key: String, val note: String, val bases: List<String>, val band: String, val personal: Boolean)
+    private val cards = android.util.LruCache<String, CardData>(20)
+    private var revision = 0L
+
+    private fun invalidateCards() = synchronized(cards) {
+        revision++
+        cards.evictAll()
+    }
+
+    internal suspend fun card(word: String): CardData {
+        val version = synchronized(cards) {
+            cards.get(word)?.let { return it }
+            revision
+        }
+        return withContext(Dispatchers.IO) {
+            val data = details(word)
+            val entries = List(data.length()) { data.getJSONObject(it) }
+            val personal = entries.any { it.optString("source") == "personal" }
+            val key = if (personal) entries.first().optString("title",word) else word
+            val result = CardData(entries, if (personal) null else usage(word), key, exampleNote(key),
+                if (personal) emptyList() else baseWords(word), if (personal) "My words" else frequency(word), personal)
+            synchronized(cards) { if (revision == version) cards.put(word, result) }
+            result
         }
     }
 
@@ -361,7 +576,7 @@ class WordRepository(private val context: Context) {
                 lookup(typed).forEach { writer.write(it); writer.newLine() }
                 return@use
             }
-            db.rawQuery(plan.ordered(), plan.args.toTypedArray()).use {
+            db.rawQuery(plan.ranked(), plan.bindings()).use {
                 while (it.moveToNext()) {
                     writer.write(it.getString(0))
                     writer.newLine()
@@ -370,7 +585,7 @@ class WordRepository(private val context: Context) {
         }
     }
 
-    fun close() { if (::db.isInitialized) db.close() }
+    fun close() { invalidateCards(); if (::db.isInitialized) db.close() }
 
     companion object {
         const val PAGE = 80

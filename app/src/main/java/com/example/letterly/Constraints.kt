@@ -6,15 +6,29 @@ internal const val MAX_LETTERS = 256
 // Try each possible length, including each valid expansion of a variable gap.
 internal fun Search.conflict(): String? {
     if (mode != Mode.PATTERN && mode != Mode.ANAGRAM) return null
+    if (filters.alternative.isNotBlank()) {
+        val patterns = listOf(text) + filters.alternative.split('|').map { it.trim() }
+        val plain = filters.copy(alternative="")
+        return if (patterns.any { copy(text=it,filters=plain).conflict()==null }) null
+            else "Every alternative conflicts with your other filters."
+    }
+    if (unique && filters.requireFlags and (1 shl 11) != 0) return "Double letters require repeated letters."
     fun String.clean() = lowercase().filter { it in 'a'..'z' }
     val need = required.clean()
     val banned = excluded.clean()
-    val start = prefix.clean()
-    val end = suffix.clean()
-    val inside = contains.clean()
+    fun sequence(value: String) = if (mode == Mode.PATTERN) patternKey(value) else value.clean()
+    val start = sequence(prefix)
+    val end = sequence(suffix)
+    val inside = sequence(contains)
     val exact = counts.lowercase().split(',').filter { it.isNotBlank() }.associate {
         it.trim().first() to it.trim().drop(1).toInt()
     }
+    val ranges=filters.ranges.split(',').filter { it.isNotBlank() }.associate {
+        val token=it.lowercase().trim()
+        token.first() to (token.drop(1).substringBefore('-').toInt()..token.substringAfter('-').toInt())
+    }
+    if (ranges.any { (letter,range) -> exact[letter]?.let { it !in range }==true })
+        return "The exact count falls outside the requested range."
     val rack = if (mode == Mode.ANAGRAM) text.lowercase().replace(" ","") else ""
     val pattern = if (mode == Mode.PATTERN) Matcher.slots(text.trim()) else emptyList()
     val star = pattern.indexOf("*")
@@ -27,10 +41,13 @@ internal fun Search.conflict(): String? {
     if (maxOf(start.length,end.length,inside.length)>max) return "A prefix, suffix or sequence is longer than the word."
     val vowelCount = vowels.toIntOrNull()
     if (vowelCount != null && vowelCount > max) return "The vowel count exceeds the word length."
-    val alphabet = ('a'..'z').filter { it !in banned && exact[it] != 0 }
-    if (unique && min > alphabet.size) return "There are too few distinct allowed letters. Turn off No repeated letters."
+    val wide = usesExtra()
+    val symbols = if (wide) (patternKey(text) + start + end + inside + " -'é01")
+        .filterNot { it in "[]^" }.toSet() else emptySet()
+    val alphabet = (('a'..'z').toSet() + symbols).filter { it !in banned && exact[it] != 0 }
+    if (!wide && unique && min > alphabet.size) return "There are too few distinct allowed letters. Turn off No repeated letters."
     val countsNeeded = ('a'..'z').associateWith { c ->
-        maxOf(need.count { it==c }, inside.count { it==c }, exact[c] ?: 0,
+        maxOf(need.count { it==c }, inside.count { it==c }, exact[c] ?: 0, ranges[c]?.first ?: 0,
             if (subsets) 0 else rack.count { it==c })
     }
     for ((c,n) in countsNeeded) {
@@ -71,10 +88,17 @@ internal fun Search.conflict(): String? {
             reason = "The required sequence cannot fit these positions."
             continue
         }
+        if (filters.different.isNotBlank() && filters.different.split('/').any { pair ->
+                val (a,b)=pair.split(',').map { it.trim().toInt()-1 }
+                a>=length || b>=length || (choices[a].size==1 && choices[a]==choices[b])
+            }) {
+            reason="Two squares marked different cannot have different letters with these rules."
+            continue
+        }
         val forced = choices.mapNotNull { it.singleOrNull() }
         val requiredCounts = countsNeeded.mapValues { (c,n) -> maxOf(n,forced.count { it==c }) }
         val bad = requiredCounts.entries.firstOrNull { (c,n) ->
-            n > (exact[c] ?: length) || unique && n>1 || n>choices.count { c in it }
+            n > (exact[c] ?: ranges[c]?.last ?: length) || unique && n>1 || n>choices.count { c in it }
         }
         if (bad!=null) {
             reason = "Position rules conflict with the count for ${bad.key}. Check repeats and Exact counts."

@@ -170,6 +170,23 @@ class SearchTest {
         }
     }
 
+    @Test fun positionSymbolsRoundTripAndPreserveWildcards() {
+        for (symbol in " -'é9.,/?*") {
+            val rule = LetterRule.parse(symbol.positionName(),"")
+            assertEquals(rule,LetterRule.fromToken(Matcher.slots(rule.token()).single()))
+            assertTrue(Matcher.compile(Search(text = rule.token())).extended)
+        }
+        assertEquals("[az-]", LetterRule.parse("a,-,z","").token())
+        assertEquals("[^az-]", LetterRule.parse("","a,-,z").token())
+        assertEquals("don't", patternKey("DON’T"))
+        assertEquals("mother-in-law",patternKey("mother‑in–law"))
+        assertEquals("café",patternKey("CAFE\u0301"))
+        assertNull(Search(text="ice␣cream").conflict())
+        assertFalse(Matcher.compile(Search(text="?[ae]??")).extended)
+        assertTrue(Matcher.compile(Search(text="????",extended=true)).extended)
+        assertThrows(IllegalArgumentException::class.java) { LetterRule.parse("’","'") }
+    }
+
     @Test fun invalidFiltersNeverExecute() {
         for (query in listOf(Search(), Search(text="**a"),Search(text="x' OR 1=1"),Search(text="[]"),
             Search(text="a",minimum="3"),Search(counts="e2,e1"),Search(required="a",excluded="a"),

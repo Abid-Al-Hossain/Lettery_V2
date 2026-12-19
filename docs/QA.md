@@ -1,5 +1,56 @@
 # Letterly Android QA
 
+## Game verification on the Infinix X6728
+
+See the [rules and sources](GAME_RULES.md) and [screenshots of all 24 games](GAMES.md).
+
+- All 30 JVM tests passed. The independent scoring check compared 1,048,576 pairs of five-letter strings over a four-letter alphabet and 100,000 additional seeded pairs of lengths 3–15. It ranks each unmatched occurrence independently and compares every tile with the production scorer. A separate test checks all 808 chain starts.
+- Four targeted Android tests passed in the isolated package. The run completed 24 games each at levels 1, 21 and 55, with 72 distinct solved results. The initial runner attempted Speed Vocabulary before its first question had loaded. It now waits for the question. The final run also covered activity recreation, invalid and duplicate guesses, key states, one timed exam, XP and review.
+- Android drew 2,600 feedback rows on canvases at two widths. Pixel assertions covered 23,400 tile fills, letters and marks. These are offscreen draws on the physical device. The screenshot review used actual app windows for the 24 games, a marked guess and the solved round.
+- Debug lint reported 0 errors and 139 warnings including localization, programmatic view constructors and Kotlin extension suggestions. This pass checks a development APK. The earlier bundle figures and full phone suite below refer to the previous development snapshot.
+- Coverage excludes every possible seed, screen size, screen reader and display setting. The automated wins use known answers. They cannot rate the difficulty, pronunciation quality or fairness of every English clue.
+
+## Current development assets
+
+The 24 compressed parts occupy 313,120,322 bytes. SQLite uses 781,193,216 bytes after extraction. SHA-256 is `17599e406651e9b56b1c24a2358ff256538e745f25f87fb39e437e5d2d469b09`. The new file passed the host SQLite 3.8.10.2 quick check and a grouped definition lookup. Android 6 hardware still needs testing.
+
+| Verified data | Count |
+| --- | ---: |
+| Standard spellings | 781,771 |
+| Additional titles | 643,920 |
+| Cards | 1,423,411 |
+| Meanings | 1,967,575 |
+| Examples linked to a meaning | 86,951 |
+| Additional spelling-level context records | 221,815 |
+| Indexed word and subject occurrences by sense | 15,548,279 |
+
+The full asset and source audits matched the stored examples and origins against their source records. Coverage varies by sense. A context sentence is never evidence of a specific meaning. Five blank boxes match 22,888 standard words and 48,268 extended titles. The third box set to a hyphen gives 153 matches. The 6-2-3 group pattern gives 41.
+
+The generator tests replayed 1,000 twenty-question exams and checked 3,465 game seeds, including connected ladders, grid placements, sound choices and duplicate-letter feedback. Tone tests check 9,720 input combinations after sRGB conversion. These tests do not rate the educational quality of every distractor or measure every possible screen.
+
+### Play, study and appearance checks
+
+All 26 JVM tests passed. An independent comparison checked 12,297 queries across Dictionary, Synonym, Antonym, Rhyme, Consonant, Homophone and Sound. The installable debug APK (324,363,195 bytes) and unsigned release AAB (317,922,618 bytes) both passed the packaged lexicon check against the SHA-256 above. The bundle contains the compiled baseline profile and its metadata. Debug lint reported 0 errors and 121 warnings.
+
+Game targets use 808 selected spellings. Exercises use 72 original entries across three difficulties. Campaign numbers are reproducible for the same generator and data version. The finite pools allow repetitions. The tests check generation, answer keys and scoring. They cannot establish that every distractor is unambiguous in every dialect.
+
+### Infinix device run
+
+The isolated build passed all 29 instrumentation tests on the Infinix X6728. Two appearance checks initially inherited a custom palette from a prior run. The test package now resets those preferences before tests. The extended spelling check paused in the background and completed after bringing the isolated activity forward. The suite opened all 24 games, solved a scramble, resumed the daily exam after activity recreation and checked the result and XP after submitting skipped questions. It also exercised preview, cancel and apply. The system photo picker and theme file exchange still need end-to-end checks.
+
+For 80 five-letter results, first card data reads took 5.769 ms at the median and 8.255 ms at p95. Immediate cached reads took 0.040 and 0.051 ms respectively. These exclude layout and display time. After opening a card, the offline voice was ready in 286 ms. The muted engine reported start callbacks after 17, 149 and 19 ms for garden, breathe and germinate. This measures callbacks, not audible playback.
+
+The normal package updated in place and launched. Its installed database matched the digest above. The development APK retains the 3.1.0 version label and uses local debug signing. The public release is unchanged.
+
+### Previous development snapshot with schema 4
+
+The full asset scan verified 1,388,697 cards, 1,812,700 meanings and 76 font and license pairs. Package schema 4 has eleven compressed chunks. Its SQLite file is 343,171,072 bytes, with SHA-256 `56c3a5783acfce025aabb1e71e62956a9262d3143e5965da1dd367f563659a6a`. SQLite 3.8.10.2 passed the host quick check. Android 6 still needs a device test.
+
+- On a clean library, five blank squares return 22,824 A–Z words. With **Include names, spaces and punctuation** under **More filters**, the same grid returns 48,068 spellings. The extra index contains all 610,570 additional titles.
+- Set square 3 to **Hyphen** for 150 five-position matches. Try 13 squares with hyphens at 7 and 10 for 41 matches including `mother-in-law`. Check `don't`, `ice cream`, `New York` and `café` for spelling preservation in cards and exports. In **My words**, add a phrase, reopen it, edit its example and delete the test entry.
+- On the Infinix X6728, one run over 80 five-letter results measured a median of 4.748 ms per uncached card data read and 0.013 ms on an immediate cache hit. The respective 95th percentiles were 11.434 ms and 0.028 ms. These measurements exclude UI layout, drawing and animation. For a long card, open `bank`, switch tabs and return to Meanings while the remaining senses load.
+- Earlier runs intermittently failed the 640 ms keyboard visibility check on Anagram. Both first-tap checks passed in a subsequent full run. Keep this check in device regression testing.
+
 ## GitHub release 3.1.0
 
 The [3.1.0 APK](releases/v3.1.0.md) uses version code 4, minimum API 23 and target API 36. The 175,288,881-byte APK passed signature verification for v1, v2 and v3, zip alignment and the full dictionary scan. Its signing certificate matches the GitHub 3.0.0 release. The package has no internet permission. The offline AAB (174,267,382 bytes) passed the same dictionary digest check and remains a local build artifact.
@@ -8,7 +59,7 @@ All 18 JVM tests, 12,299 reference comparisons and 22 instrumentation checks pas
 
 ## Expanded offline dictionary
 
-The schema 3 asset uses ten compressed parts and groups up to 128 neighbouring cards per block. Its installed SQLite file is 320,770,048 bytes with the new frequency and length indexes. Its SHA-256 is `84ee3e927760330861f74c6ed686aaf4caa052347a7bd6ca040286bfd2292060`. The source URLs, checksums and revisions are in [lexicon.meta](../app/src/main/assets/lexicon.meta).
+The released 3.1.0 schema 3 asset uses ten compressed parts and groups up to 128 neighbouring cards per block. Its installed SQLite file is 320,770,048 bytes with the new frequency and length indexes. Its SHA-256 is `84ee3e927760330861f74c6ed686aaf4caa052347a7bd6ca040286bfd2292060`. The source URLs, checksums and revisions are in [lexicon.meta](../app/src/main/assets/lexicon.meta).
 
 | Scope | Spellings | Cards | Meanings | Meanings with an example |
 | --- | ---: | ---: | ---: | ---: |

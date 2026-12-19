@@ -6,7 +6,10 @@ import org.json.JSONArray
 
 internal fun Search.encode() = JSONArray(listOf(mode.name, text, required, excluded, prefix, suffix,
     contains, minimum, maximum, vowels, counts, unique, tier, alphabetical, part, subsets,
-    positions.map { listOf(it.include, it.exclude) },variable,repeatAt,within)).toString()
+    positions.map { listOf(it.include, it.exclude) },variable,repeatAt,within)).apply { if (extended || filters.active) put(extended)
+        if (filters.active) with(filters) {
+            put(JSONArray(listOf(clue,topic,requireFlags,hideFlags,grid,alternative,different,crossing,meet,ranges,syllables,sound,stress)))
+        } }.toString()
 
 internal fun decode(data: String): Search = JSONArray(data).run {
     Search(Mode.valueOf(getString(0)), getString(1), getString(2), getString(3), getString(4),
@@ -15,7 +18,10 @@ internal fun decode(data: String): Search = JSONArray(data).run {
         optJSONArray(16)?.let { slots -> List(slots.length()) { index ->
             val slot = slots.getJSONArray(index)
             LetterRule(slot.getString(0), slot.getString(1))
-        } }.orEmpty(),optBoolean(17,false),optString(18,""),optString(19,""))
+        } }.orEmpty(),optBoolean(17,false),optString(18,""),optString(19,""),optBoolean(20,false),
+        optJSONArray(21)?.run { WordFilters(getString(0),getString(1),getInt(2),getInt(3),getBoolean(4),
+            getString(5),getString(6),getString(7),getString(8),getString(9),getString(10),getString(11),getString(12)) }
+            ?: WordFilters())
 }
 
 fun Search.description(): String = listOf(
@@ -27,6 +33,8 @@ fun Search.description(): String = listOf(
     vowels.takeIf { it.isNotBlank() }?.let { "$it vowels" }, counts.takeIf { it.isNotBlank() },
     repeatAt.takeIf { it.isNotBlank() }?.let { "equal $it" },
     within.takeIf { it.isNotBlank() }?.let { "contains $it" },
+    filters.summary().takeIf { it.isNotBlank() },
+    if (extended) "all spellings" else null,
     if (unique) "unique" else null, if (subsets) "subsets" else null,
     if (tier < 2) listOf("common","extended")[tier] else null,
     if (part > 0) parts[part] else null
@@ -51,5 +59,6 @@ class Library(context: Context) {
         revision++
         prefs.edit().putString(key, JSONArray(values).toString()).apply()
     }
+    internal fun restored() { revision++ }
     fun clearHistory() { revision++; prefs.edit().remove("history").apply() }
 }

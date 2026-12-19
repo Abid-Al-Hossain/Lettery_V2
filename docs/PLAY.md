@@ -16,6 +16,8 @@ English vocabulary comes from the English Speller Database and English Wiktionar
 
 For the optional Play edition add the following sentence. A one-time purchase unlocks export and more than three saved searches.
 
+The development dictionary alone uses 313,120,322 compressed bytes. Check the actual download size in Play Console and test an in-place upgrade with enough temporary storage for both dictionaries.
+
 ## Before the first upload
 
 - Confirm the application ID `com.abidalhossain.letterly`, developer name, version and ownership with the other contributors. The old package was `com.example.letterly`. The new build installs separately. The ID cannot be changed on an existing listing.
@@ -38,7 +40,9 @@ For the optional Play edition add the following sentence. A one-time purchase un
 
 Letterly stores dictionary data, saved words, search history and preferences on the device. It does not send search terms to a dictionary provider, use analytics or display ads. Exports are saved through Android to a destination chosen by the user. A selected cloud provider may process exported files under its own privacy policy.
 
-My words and collections are stored locally. Uninstalling or clearing app storage removes personal entries. Letterly prepares the local voice with a fixed sound in a temporary file. Listening sends the selected word to the phone’s speech engine using an offline English voice. Copy uses the system clipboard. Share opens the Android chooser.
+Exam attempts, game results, missed vocabulary and theme presets are kept locally. A chosen header image is cropped and stored on the device. Exported themes leave photos out. Scores can be shared through the Android chooser.
+
+My words and collections are stored locally. Uninstalling or clearing app storage removes personal entries. Letterly prepares the local voice with a fixed sound in a temporary file. Listening sends the selected word to the phone’s speech engine using an offline English voice. Copy uses the system clipboard. Share opens the Android chooser. The user can save an encrypted backup through the Android file picker. It can contain personal words and examples, saved meanings and collections, history, practice progress and preferences. Backups remain with the chosen provider until the user deletes them.
 
 The optional Play edition uses Google Play Billing to check and restore purchases. Google processes checkout and account information under its privacy policy. Letterly reads purchase status and purchase tokens for acknowledgement and caches access on the device. The developer does not receive card details through the app.
 

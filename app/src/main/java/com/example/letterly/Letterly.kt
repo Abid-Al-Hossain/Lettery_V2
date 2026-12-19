@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class Letterly : AppCompatActivity() {
+    internal val backups = BackupFiles(this)
     internal val speaker = OfflineSpeaker(this)
     val vm by viewModels<WordViewModel>()
     lateinit var upgrade: Upgrade
@@ -70,6 +71,9 @@ class Letterly : AppCompatActivity() {
         theme.applyStyle(palettes.values.elementAt(look.getInt("palette",0).coerceIn(0,palettes.size-1)),true)
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContentView(R.layout.activity_letterly)
+        if(skin.black) findViewById<View>(R.id.root).setBackgroundColor(android.graphics.Color.BLACK)
+        findViewById<View>(R.id.header).background=header()
+        for(id in listOf(R.id.tabs,R.id.statusInset)) findViewById<View>(id).setBackgroundColor(barColor)
         findViewById<TextView>(R.id.brand).letterFont(true)
         findViewById<TextView>(R.id.tour).letterFont()
         sections = findViewById(R.id.sections)
@@ -86,6 +90,11 @@ class Letterly : AppCompatActivity() {
         }
         findViewById<View>(R.id.tour).setOnClickListener { showTour(true) }
         findViewById<View>(R.id.options).setOnClickListener { options() }
+        findViewById<View>(R.id.playLearn).setOnClickListener {
+            hideKeyboard()
+            if(vm.ready && !supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentByTag("play")==null)
+                PlayHub().showNow(supportFragmentManager,"play")
+        }
         val status = findViewById<LinearLayout>(R.id.status)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -104,6 +113,7 @@ class Letterly : AppCompatActivity() {
                     status.removeAllViews()
                     status.isVisible = !vm.ready
                     sections.isVisible = vm.ready
+                    findViewById<View>(R.id.playLearn).isEnabled=vm.ready
                     findViewById<View>(R.id.tour).isEnabled = vm.ready
                     when (state) {
                         is Screen.Loading -> {
@@ -277,10 +287,10 @@ class Letterly : AppCompatActivity() {
         super.onDestroy()
     }
 
-    fun openWord(word: String, query:Search? = null) {
+    fun openWord(word: String, query:Search? = null, index:Int = -1) {
         val manager = supportFragmentManager
         if (manager.isStateSaved || manager.findFragmentByTag("card") != null) return
-        WordCard().apply { arguments = Bundle().apply { putString("word",word); putString("query",query?.encode()) } }.showNow(manager,"card")
+        WordCard().apply { arguments = Bundle().apply { putInt("index",index); putString("word",word); putString("query",query?.encode()) } }.showNow(manager,"card")
     }
 
     fun refreshFavorites() {

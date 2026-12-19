@@ -7,8 +7,8 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.MaterialColors
 
 internal val Context.look get() = getSharedPreferences("appearance",0)
-internal val Context.accent get() = MaterialColors.getColor(this,androidx.appcompat.R.attr.colorPrimary,getColor(R.color.accent))
-internal val Context.barColor get() = MaterialColors.getColor(this,R.attr.brandBar,0xff0959b3.toInt())
+internal val Context.accent get() = skin.takeIf { it.custom }?.accent(this) ?: MaterialColors.getColor(this,androidx.appcompat.R.attr.colorPrimary,getColor(R.color.accent))
+internal val Context.barColor get() = skin.takeIf { it.custom }?.bar ?: MaterialColors.getColor(this,R.attr.brandBar,0xff0959b3.toInt())
 
 internal val palettes = linkedMapOf(
     "Ocean" to R.style.PaletteOcean,
@@ -69,31 +69,30 @@ internal fun TextView.letterFont(bold: Boolean = false) {
 }
 
 internal fun Letterly.installAppearance() {
-    delegate.localNightMode = nights[option("night",nights.size)]
+    delegate.localNightMode = if(skin.black) AppCompatDelegate.MODE_NIGHT_YES else nights[option("night",nights.size)]
 }
 
-internal data class Appearance(val palette: Int, val night: Int, val font: Int, val reduce: Boolean) {
+internal data class Appearance(val palette: Int, val night: Int, val font: Int, val reduce: Boolean,val skin:Skin=Skin()) {
     fun save(context: Context) {
         context.look.edit().putInt("palette",palette).putInt("font",font)
-            .putInt("night",night).putBoolean("reduce",reduce).apply()
+            .putInt("night",night).putBoolean("reduce",reduce).putString("skin",skin.code()).apply()
     }
 
     fun themed(context: Context): Context {
         val config = android.content.res.Configuration(context.resources.configuration)
         val mask = android.content.res.Configuration.UI_MODE_NIGHT_MASK
-        val mode = when (night) {
+        val mode = when (if(skin.black) 2 else night) {
             1 -> android.content.res.Configuration.UI_MODE_NIGHT_NO
             2 -> android.content.res.Configuration.UI_MODE_NIGHT_YES
             else -> context.applicationContext.resources.configuration.uiMode and mask
         }
         config.uiMode = (config.uiMode and mask.inv()) or mode
-        return androidx.appcompat.view.ContextThemeWrapper(context.createConfigurationContext(config),
-            R.style.Theme_Letterly).apply { theme.applyStyle(palettes.values.elementAt(palette),true) }
+        return PreviewTheme(context.createConfigurationContext(config),skin).apply { theme.applyStyle(palettes.values.elementAt(palette),true) }
     }
 }
 
 internal fun Context.currentLook() = Appearance(option("palette",palettes.size),
-    option("night",nights.size),option("font",faces().size),look.getBoolean("reduce",false))
+    option("night",nights.size),option("font",faces().size),look.getBoolean("reduce",false),skin)
 
 internal val Mode.icon get() = when (this) {
     Mode.PATTERN -> R.drawable.ic_pattern

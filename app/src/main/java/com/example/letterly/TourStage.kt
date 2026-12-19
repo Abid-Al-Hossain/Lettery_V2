@@ -111,7 +111,7 @@ internal class TourStage(private val host: Letterly, private val mode: Mode) : F
         save.tag = "save"
         save.setOnClickListener { save.text = "Unsave" }
         summary.resultAction("Export", R.drawable.ic_export_list) {}.tag = "export"
-        list.adapter = WordAdapter(host.vm.words,Screen.Matches(input,page)) {}
+        list.adapter = WordAdapter(host.vm.words,Screen.Matches(input,page)) { _,_ -> }
         if (animate) focus(results)
     }
 

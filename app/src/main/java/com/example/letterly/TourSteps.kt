@@ -14,7 +14,7 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
         return@buildList
     }
     if (mode == Mode.SAVED) {
-        step("Words holds your favorites, the daily word and flashcards. Use Tools on a card for collections.", "Words")
+        step("Practice saved words or individual meanings. Choose a daily goal, spelling, listening or sentence practice.", "Words")
         step("Save word adds a favorite. Unsave removes only the bookmark.", "card")
         step("Searches keeps your saved rules. Tap one to run it again.", "Searches")
         step("History keeps the latest 50 searches on this device. Tap one to repeat it.", "History")
@@ -28,7 +28,7 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
         step("Enter 1 to $MAX_LETTERS letters, or tap a quick size from 4 to 8. Let’s try five.", "Word size","5")
         step("Set size makes a square for each letter. Empty squares match any letter.", "Set size")
         step("Tap a square to edit its position. Undo and Redo reverse recent box changes.", "slot0")
-        step("Include letters like c,s. Show possible letters counts matches using the other squares.", "Include letters","c,s")
+        step("Type choices like c,s or use Hyphen, Apostrophe or Space. Each takes one square.", "Include letters","c,s")
         step("Apply keeps the rule. Tap the same square later to edit it or clear both fields.", "Apply")
         step("Let’s set a different rule for the second position.", "slot1")
         step("Exclude letters only here. Typing b,d rules out both at position 2.", "Exclude letters","b,d")
@@ -39,6 +39,18 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
         step("Remove this position shifts the remaining rules left.", "Remove this position")
         step("Remove the other spare square to get back to five.", "slot1")
         step("Your original rules stay attached to their squares.", "Remove this position")
+        step("Clues adds meaning and sound to these same squares.", "Clues")
+        step("Type a word from the definition. Try machine to find crane.", "Clue, e.g. machine","machine")
+        step("For a crossword, use ? where a letter is missing.", "Intersecting words")
+        step("This second word crosses your first.", "Crossing pattern, e.g. pl?ne","pl?ne")
+        step("3,3 means square 3 of each word must agree.", "Positions, e.g. 3,3","3,3")
+        step("Apply keeps the boxes. Open Explore on a match to see the crossing words.", "Apply clues")
+        step("Only words meeting all the clues remain.", "submit")
+        step("Open Clues again to change or clear those rules.", "Clues")
+        step("Use groups such as 6-2-3 to make boxes with hyphens. Crossword counts just the letters.", "Spelling and vocabulary")
+        step("Enter e2-4 for two to four Es. Add an alternative with the same number of squares.", "Counts and alternatives")
+        step("Use K R for a sound sequence or 10 for two syllables with stress on the first.", "Syllables and sounds")
+        step("Reset rules keeps your original squares.", "Reset rules")
     } else if (rack) {
         step("Enter your letters in any order. Use ? for one blank tile. Here we’re missing the last letter of listen.", "Letters, e.g. listen","liste?")
         step("Include shorter words lets matches use only some tiles. Leave it off to use every tile.", "Include shorter words")
@@ -56,7 +68,7 @@ internal fun lessons(mode: Mode, play: Boolean) = buildList {
     step("Run the search on this phone. The list opens below, leaving your input in place.", "submit")
     step("Drag the divider to resize. Tap or drag the side bar to skip through results. Scroll down or up, then tap the double chevron to jump to that end.", "divider")
     step("Tap a word to open its card. Filter list narrows a result list.", "results")
-    step("Meanings shows definitions and pronunciation. Scroll down for word origins when available.", "card")
+    step("Use Meaning options to save a definition. Language shows speech and forms. Explore starts a new search.", "card")
     if (mode == Mode.DICTIONARY) {
         step("Examples appear under Meanings. Add my example saves your own sentence on this phone.", "demoNotebook")
         step("Related groups links by meaning. Here, books is the plural of book.", "demoRelated")

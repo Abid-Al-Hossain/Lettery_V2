@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 class WordAdapter(
     private val repository: WordRepository,
     matches: Screen.Matches,
-    private val open: (String) -> Unit
+    private val open: (String,Int) -> Unit
 ) : RecyclerView.Adapter<WordAdapter.Holder>() {
     private val plan = Matcher.compile(matches.query)
     private var total = matches.page.total
@@ -54,7 +54,7 @@ class WordAdapter(
         holder.label.text = word ?: if (retry) "Tap to retry" else ""
         // Recycled and jumped-to rows must be immediately readable.
         holder.itemView.setOnClickListener {
-            if (word != null) open(word)
+            if (word != null && holder.bindingAdapterPosition>=0) open(word,holder.bindingAdapterPosition)
             else if (failed.remove(start)) request(start)
         }
         if (word == null && !retry) {
@@ -65,6 +65,43 @@ class WordAdapter(
         }
         if (position-start >= size-36) request(start+size)
         if (position-start < 36) request(start-size)
+    }
+
+    private var warmup: Job? = null
+    private val idle = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(list: RecyclerView, dx: Int, dy: Int) = prepareVisible(list)
+        override fun onScrollStateChanged(list: RecyclerView, newState: Int) = prepareVisible(list)
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        recyclerView.addOnScrollListener(idle)
+        prepareVisible(recyclerView)
+    }
+
+    private fun prepareVisible(list: RecyclerView) {
+        warmup?.cancel()
+        if (list.scrollState != RecyclerView.SCROLL_STATE_IDLE) return
+        warmup = scope.launch {
+            kotlinx.coroutines.delay(100)
+            if (!list.isShown || list.adapter !== this@WordAdapter) return@launch
+            val visible = (0 until list.childCount).mapNotNull { i ->
+                val position = list.getChildAdapterPosition(list.getChildAt(i))
+                if (position < 0) return@mapNotNull null
+                val offset = position % WordRepository.PAGE
+                windows.get(position - offset)?.getOrNull(offset)
+            }
+            for (word in visible.take(8)) {
+                try {
+                    repository.card(word)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Opening the card will retry with visible error handling.
+                    break
+                }
+            }
+        }
     }
 
     private var jump: Job? = null
@@ -113,6 +150,7 @@ class WordAdapter(
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.removeOnScrollListener(idle)
         scope.cancel()
         super.onDetachedFromRecyclerView(recyclerView)
     }
