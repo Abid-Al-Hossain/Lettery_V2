@@ -1,6 +1,6 @@
 # Play & learn
 
-These screens are in the development build. The [3.1.0 download](../README.md#download-and-install) contains the earlier search tools.
+[Install Letterly 3.2.0](../README.md#download-and-install) to play offline. No account is needed.
 
 [See all 24 games with examples](GAMES.md) · [Compare the rules](GAME_RULES.md)
 
@@ -87,15 +87,34 @@ Choose **Exam centre** to set Easy, Medium or Hard and optional negative marking
 
 On the results page, check the explanation and example for each answer. Turn on **Show mistakes only** to focus on what you missed. **Exam centre** offers extra mock exams, topic selection and practice with missed words. Open **Progress** for recent scores, your streak and personal bests.
 
+## Take a tour with Pip
+
+Tap **Tour** beside the gamepad. Pip follows the lesson in the header while Letterly types and searches. Watch the highlighted control, read the caption and use **Pause**, **Back** or **Next** to go at your own pace. **Skip tour** returns to your own work. For a little surprise, tap Pip in Quick play.
+
+| During the tour | Daily reminders |
+| --- | --- |
+| <img src="play/pip-tour.png" width="245" alt="Pip beside step one of Pattern, with Word size highlighted"> | <img src="play/pip-settings.png" width="245" alt="Pip reminders with a time and a choice between Daily word and Five letters"> |
+| A raised paw draws attention to a new step. Watch for a celebration at the end of a chapter. | From the gear, choose **Pip reminders**. Pick a word or five-letter game, tap the time, then **Enable reminders**. |
+
+Reminders start off. Allow notifications if Android asks. Tap **Send test reminder** to check how a message looks on your phone. Tap a message to open the word or start a round. To change the time or activity, tap **Save changes**. **Turn off reminders** cancels the schedule. Delivery uses your local time and can be delayed by Android’s power settings.
+
 ## Make a theme
+
+| Color | Animation |
+| --- | --- |
+| <img src="play/presets.png" width="245" alt="Preset rows comparing header, light and dark colors"> | <img src="play/animations.png" width="245" alt="Seven transition choices in Appearance"> |
+| Choose **Appearance → Color**. Each row shows the header and the light and dark accents. Choose **Display** to follow your phone or select a fixed mode. | Choose **Animation** and tap a style to try it. **Apply** keeps the preview. **Reduce motion** takes priority and keeps Pip still. |
+
 
 <img src="play/colour.png" width="245" alt="Custom theme preview with colour wheel, sample text, sliders and display options">
 
 From the gear, choose **Appearance → Custom theme**. Drag around the wheel for hue and outwards for stronger colour. The sliders adjust hue, chroma, lightness and button corners. The sample shows the selected fill and text contrast.
 
-Choose a gradient, a header photo or an AMOLED black background. Tap **Preview**, then **Apply**. Cancel restores your previous look. **My themes** saves named previews. Exported theme files include your font and colour choices and leave your photos on your phone.
+Choose a gradient, a header photo or an AMOLED black background. Tap **Preview**, then **Apply**. Cancel restores your previous look. **My themes** saves named previews. Exported theme files include your animation, font and colour choices and leave your photos on your phone.
 
 ## Find a word by meaning
+
+In a wide window, the form sits beside the results. Drag the divider sideways to resize the two areas. In a narrow window drag it up or down. The numbered squares keep their individual rules.
 
 <img src="play/pattern.png" width="245" alt="Five numbered positions with C, A and E set, the Clues button above the boxes and the gamepad beside Tour">
 

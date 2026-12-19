@@ -3,7 +3,7 @@
 ## Keep
 - [x] Offline search with numbered position boxes and per-box include and exclude cards.
 - [x] Expanded dictionary, clues, saved meanings, review sessions and encrypted backup. See the [device and package results](QA.md#infinix-device-run).
-- [x] Defer all new advertising, paywalls and purchases. No backend, no emulator, no public release.
+- [x] Defer all new advertising, paywalls and purchases. The [3.2.0 GitHub edition](releases/v3.2.0.md) stays offline.
 
 ## Games, learning and appearance
 - [x] Versioned generators, familiar targets and broader offline validation
@@ -30,6 +30,14 @@
 [Android startup guidance](https://developer.android.com/topic/performance/issues/launch-time) separates the first visible frame from readiness for interaction. [Slow rendering guidance](https://developer.android.com/topic/performance/issues/render) informed the work to avoid rebuilding unchanged keys and rows. See [QA](QA.md) for what the device measurements include.
 
 [Duolingo’s character design article](https://blog.duolingo.com/building-character/) discusses using a shared visual vocabulary. Pip uses Letterly’s rounded tiles and a fountain pen tail. Round cheeks, larger eyes and a smaller nose draw on [research into how people perceive facial proportions](https://pmc.ncbi.nlm.nih.gov/articles/PMC3260535/). Short reactions leave controls usable throughout. Android exposes the [system animator preference](https://developer.android.com/reference/android/animation/ValueAnimator#areAnimatorsEnabled()) from API 26.
+
+## Pip, reminders and responsive screens
+
+- [x] Keep the original launcher and header mark. Connect five short Pip reactions to Play and the lesson state. [Duolingo’s character animation notes](https://blog.duolingo.com/world-character-visemes/) informed the coordination of eyes, mouth and gesture.
+- [x] Provide voluntary, local word or puzzle reminders with a quiet default of no scheduled reminders. Follow Android’s [notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission), [notification layout](https://developer.android.com/develop/ui/views/notifications/build-notification) and [inexact alarm](https://developer.android.com/develop/background-work/services/alarms) guidance. No remote push service or exact alarm permission.
+- [x] Base form placement on [window width and height](https://developer.android.com/develop/ui/views/layout/use-window-size-classes). Use side-by-side panels at 840 dp or above, or in short windows at least 640 dp wide. The compact height threshold here is 500 dp. Bound the content area at 960 dp and let columns use the actual results width.
+- [x] Retain preset IDs, separate [header and accent colour roles](https://developer.android.com/design/ui/mobile/guides/styles/color) and check normal text against the [4.5 to 1 contrast target](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
+- [x] Seven entrance styles with a [reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) override. Read version 1 and version 2 themes. Version 2 includes the motion choice.
 
 ## Remaining device coverage
 

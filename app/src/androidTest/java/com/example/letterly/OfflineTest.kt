@@ -675,6 +675,164 @@ class OfflineTest {
         }
     }
 
+    @Test fun pipReactionsAndWindowSizes() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            val bitmap=android.graphics.Bitmap.createBitmap(880,880,android.graphics.Bitmap.Config.ARGB_8888)
+            scenario.onActivity { host ->
+                val canvas=android.graphics.Canvas(bitmap)
+                canvas.drawColor(host.getColor(R.color.canvas))
+                val fox=Pip(host)
+                fox.layout(0,0,176,176)
+                for ((row,mood) in Pip.Mood.entries.withIndex()) {
+                    for ((i,t) in listOf(0f,.23f,.36f,.55f,.8f).withIndex()) {
+                        canvas.save()
+                        canvas.translate(i*176f,row*176f)
+                        fox.poseAt(mood,t)
+                        fox.draw(canvas)
+                        canvas.restore()
+                    }
+                }
+                for (width in listOf(320,360,412,600,840,1024,1280)) {
+                    for (font in listOf(1f,1.5f,2f)) {
+                        val config=android.content.res.Configuration(host.resources.configuration)
+                        config.fontScale=font
+                        config.screenWidthDp=width
+                        val ctx=androidx.appcompat.view.ContextThemeWrapper(host.createConfigurationContext(config),R.style.Theme_Letterly)
+                        val layout=android.view.LayoutInflater.from(ctx).inflate(R.layout.activity_letterly,null)
+                        for(height in listOf(360,850)) {
+                            val workspace=android.view.LayoutInflater.from(ctx).inflate(R.layout.section,null) as android.widget.LinearLayout
+                            val pane=workspace.arrangeSearch(width,height)
+                            val dock=workspace.findViewById<android.widget.LinearLayout>(R.id.searchDock)
+                            val card=workspace.findViewById<android.widget.LinearLayout>(R.id.form)
+                            val form=SearchForm(card,Search(text="c?a?e"),{}, {}, {},dock=dock)
+                            workspace.measure(View.MeasureSpec.makeMeasureSpec(ctx.dp(minOf(width,960)),View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(ctx.dp(height),View.MeasureSpec.EXACTLY))
+                            workspace.layout(0,0,workspace.measuredWidth,workspace.measuredHeight)
+                            val result=workspace.findViewById<View>(R.id.results)
+                            assertTrue(dock.height>0 && result.height>0 && result.width>0)
+                            if (wideSearch(width,height)) assertTrue(pane.right<=result.left)
+                            else assertTrue(pane.bottom<=result.top)
+                            assertTrue(form.value().text.isNotBlank())
+                        }
+                        val header=layout.findViewById<View>(R.id.header)
+                        host.sizeHeader(header)
+                        val w=ctx.dp(width)
+                        header.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED)
+                        header.layout(0,0,w,header.measuredHeight)
+                        for (id in listOf(R.id.tour,R.id.playLearn,R.id.options,R.id.brand)) {
+                            val item=header.findViewById<View>(id)
+                            assertTrue("width $width scale $font",item.width>0 && item.right<=w && item.left>=0)
+                        }
+                    }
+                }
+            }
+            val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+            java.io.File(dir,"pip-poses.png").outputStream().use {
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
+            }
+            fun capture(tag:String,name:String) {
+                if(android.os.Build.VERSION.SDK_INT<26) return
+                Thread.sleep(700)
+                lateinit var win:android.view.Window
+                scenario.onActivity { win=(it.supportFragmentManager.findFragmentByTag(tag) as DialogFragment).requireDialog().window!! }
+                ReadmeScreens().captureWindow(win,java.io.File(dir,"$name.png"))
+            }
+            onView(withId(R.id.tour)).perform(click())
+            capture("tour","pip-tour")
+            onView(withText("Skip tour")).perform(click())
+            onView(withId(R.id.options)).perform(click())
+            onView(withText("Pip reminders")).perform(click())
+            capture("reminders","pip-settings")
+            onView(withText("Close")).perform(scrollTo(),click())
+            onView(withId(R.id.options)).perform(click())
+            onView(withText("Appearance")).perform(click())
+            capture("settings","appearance")
+            fun captureOptions(name:String) {
+                if (android.os.Build.VERSION.SDK_INT<26) return
+                Thread.sleep(450)
+                lateinit var win:android.view.Window
+                scenario.onActivity { win=(it.supportFragmentManager.findFragmentByTag("settings") as SettingsDialog).pickerWindow!! }
+                ReadmeScreens().captureWindow(win,java.io.File(dir,"$name.png"))
+            }
+            onView(withText("Color")).perform(click())
+            captureOptions("presets")
+            onView(withText("Close")).perform(click())
+            onView(withText("Animation")).perform(scrollTo(),click())
+            captureOptions("animations")
+            onView(withText("Circular reveal")).perform(click())
+            onView(withText("Apply")).perform(click())
+            waitFor(scenario) { it.transitionStyle==MotionStyle.CIRCLE && it.hasWindowFocus() }
+            for (style in MotionStyle.entries) {
+                scenario.onActivity { it.findViewById<View>(R.id.sections).arrive(style=style) }
+                Thread.sleep(480)
+                scenario.onActivity {
+                    val v=it.findViewById<View>(R.id.sections)
+                    assertTrue(v.alpha==1f && v.translationX==0f && v.translationY==0f && v.scaleX==1f && v.scaleY==1f)
+                }
+            }
+        }
+    }
+
+    @Test fun reminderDeliveryAndCancellation() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        val pref=PipReminders.prefs(context)
+        val manager=context.getSystemService(android.app.NotificationManager::class.java)!!
+        val now=java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("America/New_York"))
+        now.set(2026,java.util.Calendar.MARCH,7,18,0,0)
+        now.set(java.util.Calendar.MILLISECOND,0)
+        assertTrue(PipReminders.next(now,18*60)-now.timeInMillis==23*3600000L)
+        assertTrue(PipReminders.next(now,18*60+1)-now.timeInMillis==60000L)
+        if (android.os.Build.VERSION.SDK_INT>=33 && !PipReminders.allowed(context)) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                context.packageName,android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        fun current()=manager.activeNotifications.firstOrNull { it.id==PipReminders.ID }
+        try {
+            pref.edit().clear().commit()
+            assertTrue(!PipReminders.enabled(context))
+            assertTrue(!PipReminders.post(context))
+            ActivityScenario.launch(Letterly::class.java).use { scenario ->
+                select(scenario,Mode.PATTERN)
+                onView(withId(R.id.options)).perform(click())
+                onView(withText("Pip reminders")).perform(click())
+                onView(withText("Five letters")).perform(click())
+                onView(withText("Enable reminders")).perform(scrollTo(),click())
+                assertTrue(PipReminders.enabled(context) && PipReminders.game(context))
+                val alarm=PipReceiver()
+                val tick=android.content.Intent(PipReminders.FIRE)
+                scenario.onActivity { alarm.onReceive(context,tick) }
+                waitFor(scenario) { current()!=null }
+                val notification=checkNotNull(current()).notification
+                assertTrue(notification.getLargeIcon()!=null && notification.contentIntent!=null)
+                assertTrue(notification.extras.getString(android.app.Notification.EXTRA_TITLE)=="Play with Pip")
+                onView(withText("Turn off reminders")).perform(scrollTo(),click())
+                waitFor(scenario) { current()==null }
+                assertTrue(!PipReminders.enabled(context))
+                pref.edit().putBoolean("enabled",true).commit()
+                scenario.onActivity { alarm.onReceive(context,tick) }
+                Thread.sleep(320)
+                assertTrue(current()==null)
+                // AndroidX tracks lifecycle events by the launch intent. The real singleTop
+                // notification changes that intent, so put it back only for scenario teardown.
+                lateinit var launch:android.content.Intent
+                scenario.onActivity { launch=it.intent }
+                notification.contentIntent.send()
+                waitFor(scenario) { host ->
+                    host.supportFragmentManager.findFragmentByTag("reminders")==null &&
+                        host.supportFragmentManager.findFragmentByTag("play") is PlayHub
+                }
+                onView(withText("Find a 5-letter word")).check(matches(isDisplayed()))
+                onView(withText("Close")).perform(click())
+                scenario.onActivity { it.intent=launch }
+            }
+        } finally {
+            pref.edit().clear().commit()
+            PipReminders.schedule(context)
+        }
+    }
+
     @Test fun pipThemeGallery() {
         Assume.assumeTrue(context.packageName.endsWith(".guide"))
         ActivityScenario.launch(Letterly::class.java).use { scenario ->
@@ -840,10 +998,10 @@ class OfflineTest {
                 }
                 open()
                 assertTrue(context.currentLook()==before)
-                onView(withText("Cancel")).perform(scrollTo(),click())
+                onView(withText("Cancel")).check(matches(isDisplayed())).perform(click())
                 assertTrue(context.currentLook()==before)
                 open()
-                onView(withText("Apply")).perform(scrollTo(),click())
+                onView(withText("Apply")).check(matches(isDisplayed())).perform(click())
                 waitFor(scenario) { it.currentLook().skin.custom && it.currentLook().skin.black }
                 assertTrue(context.currentLook().skin.gradient)
             }

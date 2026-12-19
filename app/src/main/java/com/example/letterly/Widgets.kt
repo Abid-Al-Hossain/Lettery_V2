@@ -15,6 +15,25 @@ import com.google.android.material.textfield.TextInputLayout
 
 fun Context.dp(n: Int) = (resources.displayMetrics.density * n).toInt()
 
+// Bound dialogs to the current activity window, including split screen.
+internal fun android.app.Activity.panelWidth(maxDp:Int):Int {
+    val decor=window.decorView
+    val width=decor.width.takeIf { it>0 } ?: dp(resources.configuration.screenWidthDp)
+    val safe=androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.getInsets(
+        androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+    return (width-(safe?.left ?: 0)-(safe?.right ?: 0)-dp(if(width<dp(380)) 12 else 28))
+        .coerceIn(1,dp(maxDp))
+}
+
+internal fun android.app.Activity.panelHeight(fraction:Float):Int {
+    val decor=window.decorView
+    val h=decor.height.takeIf { it>0 } ?: dp(resources.configuration.screenHeightDp)
+    val safe=androidx.core.view.ViewCompat.getRootWindowInsets(decor)?.getInsets(
+        androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+    val usable=h-(safe?.top ?: 0)-(safe?.bottom ?: 0)
+    return (usable*if(usable<dp(500)) .97f else fraction).toInt().coerceAtLeast(1)
+}
+
 fun Context.column(padding: Int = 0) = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
     setPadding(dp(padding))

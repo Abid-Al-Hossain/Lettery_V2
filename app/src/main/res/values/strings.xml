@@ -8,4 +8,5 @@
     <string name="last_result">Last result</string>
     <string name="scroll_results">Scroll through results</string>
     <string name="play_learn">Games and daily exam</string>
+    <item name="reveal_animation" type="id"/>
 </resources>

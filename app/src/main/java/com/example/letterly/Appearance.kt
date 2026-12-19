@@ -72,10 +72,11 @@ internal fun Letterly.installAppearance() {
     delegate.localNightMode = if(skin.black) AppCompatDelegate.MODE_NIGHT_YES else nights[option("night",nights.size)]
 }
 
-internal data class Appearance(val palette: Int, val night: Int, val font: Int, val reduce: Boolean,val skin:Skin=Skin()) {
+internal data class Appearance(val palette: Int, val night: Int, val font: Int, val reduce: Boolean,val skin:Skin=Skin(),
+                               val animation: MotionStyle=MotionStyle.RISE) {
     fun save(context: Context) {
         context.look.edit().putInt("palette",palette).putInt("font",font)
-            .putInt("night",night).putBoolean("reduce",reduce).putString("skin",skin.code()).apply()
+            .putInt("night",night).putBoolean("reduce",reduce).putInt("animation",animation.ordinal).putString("skin",skin.code()).apply()
     }
 
     fun themed(context: Context): Context {
@@ -92,7 +93,7 @@ internal data class Appearance(val palette: Int, val night: Int, val font: Int, 
 }
 
 internal fun Context.currentLook() = Appearance(option("palette",palettes.size),
-    option("night",nights.size),option("font",faces().size),look.getBoolean("reduce",false),skin)
+    option("night",nights.size),option("font",faces().size),look.getBoolean("reduce",false),skin,transitionStyle)
 
 internal val Mode.icon get() = when (this) {
     Mode.PATTERN -> R.drawable.ic_pattern

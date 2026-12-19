@@ -6,105 +6,105 @@
         <item name="brandBar">#0959B3</item>
     </style>
     <style name="PaletteIndigo">
-        <item name="colorPrimary">#403AB0</item>
-        <item name="colorSecondary">#403AB0</item>
-        <item name="colorControlActivated">#403AB0</item>
-        <item name="brandBar">#403AB0</item>
+        <item name="colorPrimary">#484F92</item>
+        <item name="colorSecondary">#484F92</item>
+        <item name="colorControlActivated">#484F92</item>
+        <item name="brandBar">#373F72</item>
     </style>
     <style name="PaletteIris">
-        <item name="colorPrimary">#6639AC</item>
-        <item name="colorSecondary">#6639AC</item>
-        <item name="colorControlActivated">#6639AC</item>
-        <item name="brandBar">#6639AC</item>
+        <item name="colorPrimary">#635594</item>
+        <item name="colorSecondary">#635594</item>
+        <item name="colorControlActivated">#635594</item>
+        <item name="brandBar">#504577</item>
     </style>
     <style name="PalettePlum">
-        <item name="colorPrimary">#843083</item>
-        <item name="colorSecondary">#843083</item>
-        <item name="colorControlActivated">#843083</item>
-        <item name="brandBar">#843083</item>
+        <item name="colorPrimary">#78537B</item>
+        <item name="colorSecondary">#78537B</item>
+        <item name="colorControlActivated">#78537B</item>
+        <item name="brandBar">#603F62</item>
     </style>
     <style name="PaletteBerry">
-        <item name="colorPrimary">#A02065</item>
-        <item name="colorSecondary">#A02065</item>
-        <item name="colorControlActivated">#A02065</item>
-        <item name="brandBar">#A02065</item>
+        <item name="colorPrimary">#894962</item>
+        <item name="colorSecondary">#894962</item>
+        <item name="colorControlActivated">#894962</item>
+        <item name="brandBar">#703C59</item>
     </style>
     <style name="PaletteRose">
-        <item name="colorPrimary">#AB234B</item>
-        <item name="colorSecondary">#AB234B</item>
-        <item name="colorControlActivated">#AB234B</item>
-        <item name="brandBar">#AB234B</item>
+        <item name="colorPrimary">#914D61</item>
+        <item name="colorSecondary">#914D61</item>
+        <item name="colorControlActivated">#914D61</item>
+        <item name="brandBar">#794354</item>
     </style>
     <style name="PaletteBrick">
-        <item name="colorPrimary">#A33327</item>
-        <item name="colorSecondary">#A33327</item>
-        <item name="colorControlActivated">#A33327</item>
-        <item name="brandBar">#A33327</item>
+        <item name="colorPrimary">#8C4C45</item>
+        <item name="colorSecondary">#8C4C45</item>
+        <item name="colorControlActivated">#8C4C45</item>
+        <item name="brandBar">#773F39</item>
     </style>
     <style name="PaletteCopper">
-        <item name="colorPrimary">#944411</item>
-        <item name="colorSecondary">#944411</item>
-        <item name="colorControlActivated">#944411</item>
-        <item name="brandBar">#944411</item>
+        <item name="colorPrimary">#855332</item>
+        <item name="colorSecondary">#855332</item>
+        <item name="colorControlActivated">#855332</item>
+        <item name="brandBar">#70442B</item>
     </style>
     <style name="PaletteHoney">
-        <item name="colorPrimary">#795300</item>
-        <item name="colorSecondary">#795300</item>
-        <item name="colorControlActivated">#795300</item>
-        <item name="brandBar">#795300</item>
+        <item name="colorPrimary">#765722</item>
+        <item name="colorSecondary">#765722</item>
+        <item name="colorControlActivated">#765722</item>
+        <item name="brandBar">#664B21</item>
     </style>
     <style name="PaletteOlive">
-        <item name="colorPrimary">#556400</item>
-        <item name="colorSecondary">#556400</item>
-        <item name="colorControlActivated">#556400</item>
-        <item name="brandBar">#556400</item>
+        <item name="colorPrimary">#556233</item>
+        <item name="colorSecondary">#556233</item>
+        <item name="colorControlActivated">#556233</item>
+        <item name="brandBar">#4A552E</item>
     </style>
     <style name="PaletteForest">
-        <item name="colorPrimary">#216325</item>
-        <item name="colorSecondary">#216325</item>
-        <item name="colorControlActivated">#216325</item>
-        <item name="brandBar">#216325</item>
+        <item name="colorPrimary">#3B654B</item>
+        <item name="colorSecondary">#3B654B</item>
+        <item name="colorControlActivated">#3B654B</item>
+        <item name="brandBar">#305640</item>
     </style>
     <style name="PaletteJade">
-        <item name="colorPrimary">#006447</item>
-        <item name="colorSecondary">#006447</item>
-        <item name="colorControlActivated">#006447</item>
-        <item name="brandBar">#006447</item>
+        <item name="colorPrimary">#2C6859</item>
+        <item name="colorSecondary">#2C6859</item>
+        <item name="colorControlActivated">#2C6859</item>
+        <item name="brandBar">#25594C</item>
     </style>
     <style name="PaletteTeal">
-        <item name="colorPrimary">#006462</item>
-        <item name="colorSecondary">#006462</item>
-        <item name="colorControlActivated">#006462</item>
-        <item name="brandBar">#006462</item>
+        <item name="colorPrimary">#286568</item>
+        <item name="colorSecondary">#286568</item>
+        <item name="colorControlActivated">#286568</item>
+        <item name="brandBar">#20565A</item>
     </style>
     <style name="PaletteLagoon">
-        <item name="colorPrimary">#005E75</item>
-        <item name="colorSecondary">#005E75</item>
-        <item name="colorControlActivated">#005E75</item>
-        <item name="brandBar">#005E75</item>
+        <item name="colorPrimary">#326279</item>
+        <item name="colorSecondary">#326279</item>
+        <item name="colorControlActivated">#326279</item>
+        <item name="brandBar">#234F63</item>
     </style>
     <style name="PaletteDenim">
-        <item name="colorPrimary">#28577E</item>
-        <item name="colorSecondary">#28577E</item>
-        <item name="colorControlActivated">#28577E</item>
-        <item name="brandBar">#28577E</item>
+        <item name="colorPrimary">#3B6083</item>
+        <item name="colorSecondary">#3B6083</item>
+        <item name="colorControlActivated">#3B6083</item>
+        <item name="brandBar">#314E70</item>
     </style>
     <style name="PaletteSlate">
-        <item name="colorPrimary">#404E64</item>
-        <item name="colorSecondary">#404E64</item>
-        <item name="colorControlActivated">#404E64</item>
-        <item name="brandBar">#404E64</item>
+        <item name="colorPrimary">#486076</item>
+        <item name="colorSecondary">#486076</item>
+        <item name="colorControlActivated">#486076</item>
+        <item name="brandBar">#374C61</item>
     </style>
     <style name="PaletteGraphite">
-        <item name="colorPrimary">#3C4044</item>
-        <item name="colorSecondary">#3C4044</item>
-        <item name="colorControlActivated">#3C4044</item>
-        <item name="brandBar">#3C4044</item>
+        <item name="colorPrimary">#505960</item>
+        <item name="colorSecondary">#505960</item>
+        <item name="colorControlActivated">#505960</item>
+        <item name="brandBar">#41474C</item>
     </style>
     <style name="PaletteEspresso">
-        <item name="colorPrimary">#654837</item>
-        <item name="colorSecondary">#654837</item>
-        <item name="colorControlActivated">#654837</item>
-        <item name="brandBar">#654837</item>
+        <item name="colorPrimary">#6E5549</item>
+        <item name="colorSecondary">#6E5549</item>
+        <item name="colorControlActivated">#6E5549</item>
+        <item name="brandBar">#59483F</item>
     </style>
 </resources>

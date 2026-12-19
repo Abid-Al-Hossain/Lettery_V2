@@ -67,6 +67,37 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         }
     }
     private val grid = context.column()
+    private val tiles = mutableListOf<MaterialButton>()
+    private var lastWidth = -1
+
+    private fun fit(width:Int) {
+        if (tiles.isEmpty() || width<=0 || width==lastWidth) return
+        lastWidth=width
+        val columns=slotColumns(width, context.dp(54), tiles.size)
+        val edge=minOf(context.dp(76),width/columns-context.dp(6)).coerceAtLeast(1)
+        // Reuse the same buttons, rules and letter hints as the divider moves.
+        var line:LinearLayout?=null
+        val regroup=grid.childCount==0 || grid.getChildAt(0).let {
+            (it as LinearLayout).childCount != minOf(columns,tiles.size)
+        }
+        if(regroup) {
+            for(i in 0 until grid.childCount) (grid.getChildAt(i) as LinearLayout).removeAllViews()
+            grid.removeAllViews()
+        }
+        tiles.forEachIndexed { i,tile ->
+            val params = (tile.layoutParams as? LinearLayout.LayoutParams)
+                ?: LinearLayout.LayoutParams(edge,edge).apply {
+                    val gap=context.dp(3)
+                    setMargins(gap,gap,gap,gap)
+                }
+            params.width=edge
+            params.height=edge
+            if (regroup) {
+                if(i%columns==0) line=grid.row()
+                line!!.addView(tile,params)
+            } else tile.layoutParams=params
+        }
+    }
     private var updating = false
     val hasSize get() = size.text.toString().isNotBlank()
     val configured get() = rules.isNotEmpty()
@@ -83,6 +114,9 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         }
         size.doAfterTextChanged { if (!updating) create.isEnabled = !valid }
         parent.addView(grid)
+        grid.addOnLayoutChangeListener { _,l,_,r,_,oldL,_,oldR,_ ->
+            if(r-l!=oldR-oldL && r>l) grid.postOnAnimation { fit(grid.width) }
+        }
         render()
     }
 
@@ -136,16 +170,10 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
         forward.isEnabled=redo.isNotEmpty()
         create.isEnabled = !valid
         grid.removeAllViews()
+        tiles.clear()
+        lastWidth=-1
         if (!configured) return
-        val available = if (parent.width > 0) parent.width - parent.paddingLeft - parent.paddingRight
-            else context.dp(context.resources.configuration.screenWidthDp - 36)
-        val capacity = (available / context.dp(54)).coerceIn(1,9)
-        val rows = (rules.size + capacity - 1) / capacity
-        val columns = ((rules.size + rows - 1) / rows).coerceAtLeast(minOf(4,capacity))
-        val edge = minOf(context.dp(76),available / columns - context.dp(6))
-        var line = grid.row()
-        rules.forEachIndexed { index, rule ->
-            if (index > 0 && index % columns == 0) line = grid.row()
+        rules.forEachIndexed { index,rule ->
             val tile = MaterialButton(context,null,com.google.android.material.R.attr.materialButtonOutlinedStyle)
             val hint = when {
                 rule.include.isNotEmpty() && rule.exclude.isNotEmpty() -> "+${rule.include.length} -${rule.exclude.length}"
@@ -178,10 +206,11 @@ class SlotEditor(private val parent: LinearLayout, draft: Search,
             tile.contentDescription = "Position " + (index+1) + if (hint.isEmpty()) ", any letter"
                 else ", include " + spoken(rule.include) + ", exclude " + spoken(rule.exclude)
             tile.setOnClickListener { edit(index) }
-            line.addView(tile,LinearLayout.LayoutParams(edge,edge).apply {
-                setMargins(context.dp(3),context.dp(3),context.dp(3),context.dp(3))
-            })
+            tiles.add(tile)
         }
+        val available=if(parent.width>0) parent.width-parent.paddingLeft-parent.paddingRight
+            else context.dp(context.resources.configuration.screenWidthDp-36)
+        fit(available)
     }
 
     private fun edit(index: Int) {

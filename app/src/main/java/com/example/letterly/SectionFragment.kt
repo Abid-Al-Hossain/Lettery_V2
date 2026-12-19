@@ -51,6 +51,28 @@ class SectionFragment : Fragment(R.layout.section) {
     fun refreshSaved() { pane?.refreshSaved() }
 }
 
+/** Wide windows keep the search controls visible next to independently scrolling results. */
+internal fun LinearLayout.arrangeSearch(widthDp:Int,heightDp:Int):View {
+    val editor=findViewById<ScrollView>(R.id.scroll)
+    if (!wideSearch(widthDp,heightDp)) return editor
+    val dock=findViewById<LinearLayout>(R.id.searchDock)
+    val grip=findViewById<android.widget.FrameLayout>(R.id.grip)
+    val results=findViewById<LinearLayout>(R.id.results)
+    orientation=LinearLayout.HORIZONTAL
+    removeView(editor)
+    removeView(dock)
+    val left=context.column()
+    left.addView(editor,LinearLayout.LayoutParams(-1,0,1f))
+    left.addView(dock,LinearLayout.LayoutParams(-1,-2))
+    addView(left,0,LinearLayout.LayoutParams(0,-1,.5f))
+    grip.layoutParams=LinearLayout.LayoutParams(context.dp(32),-1)
+    grip.setBackgroundColor(context.getColor(R.color.surface))
+    grip.getChildAt(0).layoutParams=android.widget.FrameLayout.LayoutParams(
+        context.dp(4),context.dp(36),android.view.Gravity.CENTER)
+    results.layoutParams=LinearLayout.LayoutParams(0,-1,.5f)
+    return left
+}
+
 private class Pane(val host: Letterly, val mode: Mode, val root: View) {
     private val vm = host.vm
     private val scroll = root.findViewById<ScrollView>(R.id.scroll)
@@ -70,8 +92,15 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
         if (mode != Mode.SAVED && mode != Mode.MINE) {
             divider()
             val config = host.resources.configuration
-            val columns = (config.screenWidthDp / (165 * config.fontScale)).toInt().coerceIn(1,4)
-            list.layoutManager = GridLayoutManager(host,columns)
+            fun columns(widthDp:Int)=(widthDp/(165*config.fontScale)).toInt().coerceIn(1,4)
+            val grid=GridLayoutManager(host,columns(config.screenWidthDp))
+            list.layoutManager=grid
+            list.addOnLayoutChangeListener { _,l,_,r,_,oldL,_,oldR,_ ->
+                if (r-l!=oldR-oldL && r>l) {
+                    val count=columns(((r-l)/host.resources.displayMetrics.density).toInt())
+                    if (grid.spanCount!=count) grid.spanCount=count
+                }
+            }
             list.itemAnimator = null
             root.findViewById<ResultRail>(R.id.resultRail).bind(root)
         }
@@ -122,13 +151,18 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun divider() {
+        val config=host.resources.configuration
+        val input=(root as LinearLayout).arrangeSearch(config.screenWidthDp,config.screenHeightDp)
+        val wide=input!==scroll
+        val rtl=wide && root.layoutDirection==View.LAYOUT_DIRECTION_RTL
+        fun extent()=if(wide) root.width-grip.width else root.height-grip.height-dock.height
         fun resize(ratio: Float) {
-            val height = root.height - grip.height - dock.height
-            val minimum = if (height <= 0) 0.14f else
-                (host.dp(78).toFloat() / height).coerceIn(0.10f,0.42f)
+            val available=extent().takeIf { it>0 } ?: host.dp(if(wide) minOf(config.screenWidthDp,960)-32 else config.screenHeightDp)
+            val minimum=if(wide) (host.dp(300).toFloat()/available).coerceIn(.30f,.49f)
+                else (host.dp(78).toFloat()/available).coerceIn(.10f,.42f)
             val top = ratio.coerceIn(minimum,1f-minimum)
             vm.split(mode,top)
-            (scroll.layoutParams as LinearLayout.LayoutParams).weight = top
+            (input.layoutParams as LinearLayout.LayoutParams).weight = top
             (results.layoutParams as LinearLayout.LayoutParams).weight = 1f-top
             root.requestLayout()
         }
@@ -137,6 +171,9 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
             val previous = vm.split(mode)
             (root as android.view.ViewGroup).flowChange()
             resize(when {
+                wide && previous<.49f -> .62f
+                wide && previous>.51f -> .5f
+                wide -> .38f
                 previous < 0.4f -> 0.72f
                 previous > 0.6f -> 0.5f
                 else -> 0.28f
@@ -152,21 +189,23 @@ private class Pane(val host: Letterly, val mode: Mode, val root: View) {
                 MotionEvent.ACTION_DOWN -> {
                     x = event.rawX
                     anchor = event.rawY
-                    start = scroll.height.toFloat()
+                    start = (if(wide) input.width else scroll.height).toFloat()
+                    if(wide) v.parent.requestDisallowInterceptTouchEvent(true)
                     moving = false
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val delta = event.rawY - anchor
-                    if (!moving && abs(delta) > slop && abs(delta) > abs(event.rawX-x)) {
+                    val delta = if(wide) (event.rawX-x)*(if(rtl) -1 else 1) else event.rawY-anchor
+                    val other = if(wide) event.rawY-anchor else event.rawX-x
+                    if (!moving && abs(delta) > slop && abs(delta) > abs(other)) {
                         moving = true
                         v.parent.requestDisallowInterceptTouchEvent(true)
                     }
-                    val available = root.height - grip.height - dock.height
+                    val available = extent()
                     if (moving && available > 0) resize((start+delta)/available)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.parent.requestDisallowInterceptTouchEvent(false)
-                    if (!moving && abs(event.rawX-x) <= slop && event.actionMasked == MotionEvent.ACTION_UP) v.performClick()
+                    if (!moving && abs(event.rawX-x) <= slop && abs(event.rawY-anchor)<=slop && event.actionMasked == MotionEvent.ACTION_UP) v.performClick()
                 }
             }
             true

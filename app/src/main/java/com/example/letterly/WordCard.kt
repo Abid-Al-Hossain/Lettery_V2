@@ -448,9 +448,7 @@ class WordCard : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val size = resources.displayMetrics
-        dialog?.window?.setLayout(minOf(size.widthPixels-requireContext().dp(24),requireContext().dp(500)),
-            (size.heightPixels*0.85f).toInt())
+        dialog?.window?.setLayout(requireActivity().panelWidth(520),requireActivity().panelHeight(.88f))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -125,8 +125,7 @@ class PlayHub: DialogFragment() {
     override fun onStart() {
         super.onStart()
         dialog?.window?.apply {
-            setLayout(minOf(resources.displayMetrics.widthPixels-host.dp(16),host.dp(570)),
-                (resources.displayMetrics.heightPixels*0.91f).toInt())
+            setLayout(host.panelWidth(600),host.panelHeight(.94f))
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
     }
@@ -146,9 +145,12 @@ class PlayHub: DialogFragment() {
         host.speaker.stop()
         heading.text=title
         back=go
+        val fade=host.motion && host.transitionStyle==MotionStyle.FADE && body.isLaidOut
+        if (fade) android.transition.TransitionManager.beginDelayedTransition(body,
+            android.transition.Fade().apply { duration=220 })
         body.removeAllViews()
         scroll.scrollTo(0,0)
-        body.arrive()
+        if (!fade) body.arrive()
     }
 
     internal fun tick(task:()->Boolean) {
@@ -196,7 +198,11 @@ class PlayHub: DialogFragment() {
         val last = Game.entries.firstOrNull { it.name==recent && it!=Game.GUESS }
         val gamesToShow = listOfNotNull(Game.GUESS,last,Game.SCRAMBLE,Game.HANG,Game.GRID).distinct().take(4)
         body.row().apply {
-            pip(68,Pip.Mood.HELLO)
+            pip(68,Pip.Mood.HELLO).apply {
+                importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                contentDescription="Say hello to Pip"
+                setOnClickListener { react(Pip.Mood.WINK) }
+            }
             val words = host.column(4)
             addView(words,LinearLayout.LayoutParams(0,-2,1f))
             words.label("Quick play",21,bold=true)

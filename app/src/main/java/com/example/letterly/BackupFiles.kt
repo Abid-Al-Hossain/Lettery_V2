@@ -146,7 +146,8 @@ internal class BackupFiles(private val host:Letterly) {
                     val merged=(host.vm.library.list(key)+incoming).distinct()
                     edit.putString(key,JSONArray(if(key=="history") merged.take(50) else merged).toString())
                 } else if(overwrite || !prefs.contains(key)) {
-                    if(name=="appearance") require(key in setOf("reduce","night","font","palette","skin"))
+                    if(name=="appearance") require(key in setOf("reduce","night","font","palette","skin","animation"))
+                    if(name=="appearance" && key=="animation") require(group.getInt(key) in MotionStyle.entries.indices)
                     if(name=="appearance" && key=="reduce") edit.putBoolean(key,group.getBoolean(key))
                     else if(name=="appearance" && key=="skin") edit.putString(key,Skin.parse(group.getString(key)).copy(photo="").code())
                     else edit.putInt(key,group.getInt(key))

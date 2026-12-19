@@ -131,7 +131,7 @@ class SettingsDialog : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout((resources.displayMetrics.widthPixels-host.dp(32)).coerceAtMost(host.dp(460)),-2)
+        dialog?.window?.setLayout(host.panelWidth(460),-2)
     }
 
     override fun onDismiss(dialog: DialogInterface) {
@@ -151,6 +151,7 @@ class SettingsDialog : DialogFragment() {
         val theme = draft.themed(host)
         val face = host.faces()[draft.font]
         val body = theme.column(14)
+        val footer = theme.column(6)
         val scroll = ScrollView(host)
         scroll.addView(body)
         scroll.background = theme.panel(if(draft.skin.black) Color.BLACK else theme.getColor(R.color.canvas),corner=24)
@@ -175,7 +176,7 @@ class SettingsDialog : DialogFragment() {
             val row = body.row()
             row.layoutParams = LinearLayout.LayoutParams(-1,-2).apply { topMargin = host.dp(9) }
             row.background = theme.panel(theme.getColor(R.color.surface),theme.getColor(R.color.line))
-            row.minimumHeight = host.dp(58)
+            row.minimumHeight = host.dp(if(editing) 52 else 56)
             row.setPadding(host.dp(14),host.dp(4),host.dp(14),host.dp(4))
             row.isFocusable = true
             row.tag = label
@@ -192,6 +193,10 @@ class SettingsDialog : DialogFragment() {
         }
         if (!editing) {
             option("Appearance") { editing = true; render() }
+            option("Pip reminders") {
+                dismiss()
+                RemindersDialog().show(host.supportFragmentManager,"reminders")
+            }
             option("Search tips") { article("Search tips",listOf("Tips.txt")) }
             option("Dictionary sources and licenses") {
                 article("Dictionary sources",listOf("Sources.txt","ESDB.txt","CMU.txt","WordNet.txt","Frequency.txt","MaterialSymbols.txt"))
@@ -211,12 +216,13 @@ class SettingsDialog : DialogFragment() {
                 action("Custom theme") { customize() }
                 action("My themes") { themes() }
             }
+            option("Animation",draft.animation.title) { choose("Animation") }
             body.check("Reduce motion",draft.reduce).apply {
                 typeface = face.type(host)
                 setOnCheckedChangeListener { _,checked -> draft = draft.copy(reduce=checked) }
             }
             body.action("Reset preview") { change(Appearance(0,0,0,false)) }.typeface = face.type(host,true)
-            val actions = body.row()
+            val actions = footer.row()
             actions.action("Cancel") { dismiss() }.typeface = face.type(host,true)
             actions.action("Apply",true) {
                 val changed = host.currentLook() != draft
@@ -227,8 +233,16 @@ class SettingsDialog : DialogFragment() {
             }.typeface = face.type(host,true)
         }
         frame.removeAllViews()
-        frame.addView(scroll,FrameLayout.LayoutParams(-1,-2))
-        if (animate && !draft.reduce) scroll.arrive()
+        if (editing) {
+            val panel=theme.column()
+            panel.background=scroll.background
+            panel.clipToOutline=true
+            scroll.background=null
+            panel.addView(scroll,LinearLayout.LayoutParams(-1,-2,1f))
+            panel.addView(footer,LinearLayout.LayoutParams(-1,-2))
+            frame.addView(panel,FrameLayout.LayoutParams(-1,-2))
+        } else frame.addView(scroll,FrameLayout.LayoutParams(-1,-2))
+        if (animate && !draft.reduce) scroll.arrive(style=draft.animation)
     }
 
     private fun change(value: Appearance) {
@@ -245,9 +259,9 @@ class SettingsDialog : DialogFragment() {
         popup.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         popup.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         popup.show()
-        popup.window?.setLayout((resources.displayMetrics.widthPixels-host.dp(38)).coerceAtMost(host.dp(440)),height)
+        popup.window?.setLayout(host.panelWidth(440),height)
         picker = popup
-        if (!draft.reduce) content.arrive()
+        if (!draft.reduce) content.arrive(style=draft.animation)
     }
 
     private fun article(title: String, files: List<String>) {
@@ -262,7 +276,7 @@ class SettingsDialog : DialogFragment() {
         column.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         text.loader(56)
         column.action("Close") { picker?.dismiss(); reading?.cancel() }
-        openPanel(column,(resources.displayMetrics.heightPixels*0.74f).toInt())
+        openPanel(column,host.panelHeight(.74f))
         reading?.cancel()
         reading = lifecycleScope.launch {
             val contents = withContext(Dispatchers.IO) {
@@ -282,6 +296,7 @@ class SettingsDialog : DialogFragment() {
         val labels = when (kind) {
             "Color" -> palettes.keys.toList()
             "Display" -> names
+            "Animation" -> MotionStyle.entries.map { it.title }
             else -> fonts.map { it.name }
         }
         val options = if (fontMode) labels.indices.filter { !licenses || fonts[it].bundled }
@@ -289,11 +304,13 @@ class SettingsDialog : DialogFragment() {
         val selected = when (kind) {
             "Color" -> draft.palette
             "Display" -> draft.night
+            "Animation" -> draft.animation.ordinal
             else -> draft.font
         }
         val body = theme.column(14)
         body.background = theme.panel(theme.getColor(R.color.canvas),corner=24)
         body.label(if (fontMode) "$kind  ·  " + options.size else kind,20,R.color.accent,true)
+        if (kind=="Color") body.label("Header   ·   Light   ·   Dark",14,R.color.muted)
         // Use the activity for the keyboard token. Keep names readable even in a display font.
         val search = if (fontMode) EditText(host).apply {
             hint = "Search fonts"
@@ -336,8 +353,20 @@ class SettingsDialog : DialogFragment() {
                     sample.typeface = fonts[i].type(host)
                     sample.text = "Letterly Ag"
                 } else if (kind == "Color") {
-                    sample.text = "●"
-                    sample.setTextColor(draft.copy(palette=i,skin=Skin()).themed(host).barColor)
+                    val look=draft.copy(palette=i,skin=Skin())
+                    val light=look.copy(night=1).themed(host)
+                    val dark=look.copy(night=2).themed(host)
+                    sample.text = android.text.SpannableString("●  ●  ●").apply {
+                        listOf(light.barColor,light.accent,dark.accent).forEachIndexed { at,colour ->
+                            setSpan(android.text.style.ForegroundColorSpan(colour),3*at,3*at+1,33)
+                        }
+                    }
+                    sample.contentDescription="Header, light accent and dark accent"
+                    sample.textSize=21f
+                } else if(kind=="Animation") {
+                    sample.text=if(chosen) "Selected" else "Preview"
+                    sample.textSize=13f
+                    sample.setTextColor(theme.accent)
                 } else sample.isVisible = false
                 return row
             }
@@ -349,6 +378,7 @@ class SettingsDialog : DialogFragment() {
             when (kind) {
                 "Color" -> change(draft.copy(palette=i,skin=draft.skin.copy(hue=-1,photo="",gradient=false)))
                 "Display" -> change(draft.copy(night=i,skin=draft.skin.copy(black=false)))
+                "Animation" -> change(draft.copy(animation=MotionStyle.entries[i]))
                 "Typeface" -> change(draft.copy(font=i))
                 else -> article(labels[i],listOf("fonts/" + fonts[i].key + ".txt"))
             }
@@ -363,21 +393,25 @@ class SettingsDialog : DialogFragment() {
             list.setSelection(0)
         }
         body.action("Close") { picker?.dismiss() }
-        val available = (resources.displayMetrics.heightPixels*0.73f).toInt()
+        val available = host.panelHeight(.73f)
         openPanel(body,if (kind == "Display") minOf(available,host.dp(350)) else available)
     }
 
     private val themeFiles get()=host.getSharedPreferences("themes",0)
     private fun encodeLook(local:Boolean):String {
         val style=if(local) draft.skin else draft.skin.copy(photo="")
-        return org.json.JSONArray(listOf("Letterly-v1",draft.palette,draft.night,draft.font,draft.reduce,style.code())).toString()
+        return org.json.JSONArray(listOf("Letterly-v2",draft.palette,draft.night,draft.font,draft.reduce,style.code(),draft.animation.name)).toString()
     }
     private fun decodeLook(raw:String,local:Boolean):Appearance {
         val a=org.json.JSONArray(raw)
-        require(a.length()==6 && a.getString(0)=="Letterly-v1")
+        val animation=when (a.getString(0)) {
+            "Letterly-v1" -> { require(a.length()==6); MotionStyle.RISE }
+            "Letterly-v2" -> { require(a.length()==7); MotionStyle.valueOf(a.getString(6)) }
+            else -> error("Unknown theme version")
+        }
         val style=Skin.parse(a.getString(5))
         return Appearance(a.getInt(1),a.getInt(2),a.getInt(3),a.getBoolean(4),
-            if(local) style else style.copy(photo="")).apply {
+            if(local) style else style.copy(photo=""),animation).apply {
             require(palette in palettes.values.indices && night in 0..2 && font in host.faces().indices)
         }
     }
@@ -473,7 +507,7 @@ class SettingsDialog : DialogFragment() {
             }
         }
         panel.action("Close") { picker?.dismiss() }
-        openPanel(ScrollView(host).apply { addView(panel) },(resources.displayMetrics.heightPixels*0.72f).toInt())
+        openPanel(ScrollView(host).apply { addView(panel) },host.panelHeight(.72f))
     }
 
     private fun customize() {
@@ -554,7 +588,7 @@ class SettingsDialog : DialogFragment() {
             choosePhoto.launch(androidx.activity.result.PickVisualMediaRequest(
                 androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
-        openPanel(ScrollView(host).apply { addView(panel) },(resources.displayMetrics.heightPixels*0.84f).toInt())
+        openPanel(ScrollView(host).apply { addView(panel) },host.panelHeight(.84f))
         picker?.setOnDismissListener { if(!keep && isAdded && dialog?.isShowing==true) preview.show(draft,draft.themed(host)) }
         refresh()
     }

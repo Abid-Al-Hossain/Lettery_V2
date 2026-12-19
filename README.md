@@ -1,24 +1,27 @@
 <p align="center"><img src="app/src/main/ic_launcher-playstore.png" width="84" alt=""></p>
 <h1 align="center">Letterly</h1>
-<p align="center">An offline English word finder for Android</p>
+<p align="center">Offline word finder, dictionary and word games for Android</p>
 <p align="center">
-  <strong><a href="https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk">Download Letterly 3.1.0</a></strong><br>
-  Android 6.0 or later · 175.3 MB APK
+  <strong><a href="https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.2.0/Letterly-3.2.0.apk">Download Letterly 3.2.0</a></strong><br>
+  Android 6.0 or later · 319.5 MB APK
 </p>
 
 Five letters, a **C** at the start, an **A** in the middle and an **E** at the end. Was it *chase*, *crane* or *crave*? Enter the three letters you know and browse all 28 matches.
 
-Letterly searches **780,508 A–Z spellings** for puzzles. Dictionary also covers names, accented words, contractions and phrases, bringing the total to **1,391,078 spellings**. This edition works in airplane mode and includes unlimited searches, saves and exports. No account, ads or purchases.
+Letterly searches **781,771 A–Z spellings** for puzzles. Dictionary also covers names, accented words, contractions and phrases, bringing the total to **1,425,691 spellings and titles**. This edition works in airplane mode and includes unlimited searches, saves and exports. No account, ads or purchases.
 
-[Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [What’s new in 3.1.0](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.1.0)
+[Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [What’s new in 3.2.0](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.2.0)
 
-[Preview Quick play, 24 games, the daily exam and custom themes](docs/PLAY_AND_LEARN.md) in the development build.
+| Find a word | Play a round | Test your vocabulary |
+| --- | --- | --- |
+| [<img src="docs/play/pattern.png" width="220" alt="Five boxes with C, A and E filled in above 28 results">](docs/play/pattern.png) | [<img src="docs/play/guess.png" width="220" alt="Guess the word with the letters of GEESE marked on the board and keyboard">](docs/play/guess.png) | [<img src="docs/play/exam.png" width="220" alt="Missing word question with four choices in the daily exam">](docs/play/exam.png) |
+| [Add a clue](#clues-and-crosswords) to narrow the list. | [Try all 24 games](docs/GAMES.md) from the gamepad next to **Tour**. | [Take the daily exam](docs/PLAY_AND_LEARN.md#take-the-daily-exam) and review your answers. |
 
 ## Download and install
 
-1. [Download Letterly-3.1.0.apk](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk) on your Android phone. You can [check the file’s SHA-256](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk.sha256) before installing.
-2. Open the APK in **Downloads**. Tap **Update** if you installed Letterly 3.0.0 from GitHub, or **Install** for a new copy. If prompted, allow installations from that browser or file manager. You can switch the permission off afterward.
-3. Leave at least **321 MB free after installation**. Open Letterly and let it unpack the dictionary. No second download is needed.
+1. [Download Letterly-3.2.0.apk](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.2.0/Letterly-3.2.0.apk) on your Android phone. You can [check the file’s SHA-256](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.2.0/Letterly-3.2.0.apk.sha256) before installing.
+2. Open the APK in **Downloads**. Tap **Update** if you installed 3.0.0 or 3.1.0 from GitHub, or **Install** for a new copy. If prompted, allow installations from that browser or file manager. You can switch the permission off afterward.
+3. Leave at least **1 GB free after installation** for setup. Open Letterly to unpack the 781 MB dictionary. An update keeps the previous dictionary until the new copy passes verification. There’s no second download.
 
 <details>
 <summary>First launch, updates and installation help</summary>
@@ -27,7 +30,7 @@ Letterly searches **780,508 A–Z spellings** for puzzles. Dictionary also cover
 
 If setup stops, free up space and tap **Retry**. Letterly can rebuild a damaged dictionary from the APK. It stores your personal entries and notes separately.
 
-**Updating from GitHub 3.0.0?** Install over the previous version to keep your data. Letterly 2 uses a different app ID and keeps its own data.
+**Updating from an earlier GitHub 3.x release?** Install over the previous version to keep your data. Letterly 2 uses a different app ID and keeps its own data.
 
 **Android reports a package conflict?** A test build may use a different signature. Keep that copy if you need its saved words. Uninstalling or clearing app storage erases local data.
 
@@ -38,6 +41,8 @@ If setup stops, free up space and tap **Retry**. Letterly can rebuild a damaged 
 | I want to… | Start here |
 | --- | --- |
 | Fill the gaps in a word | [Numbered squares](#try-a-five-letter-pattern) · [Position rules](#allow-or-rule-out-several-letters) · [Change the length](#change-the-word-length) |
+| Solve a crossword | [Clues, hyphens and spaces](#clues-and-crosswords) |
+| Play or study | [Games and daily exams](#games-and-daily-exams) · [Review and backup](#review-and-backup) · [Pip reminders](#guided-tours) |
 | Narrow a list | [Scroll and filter](#work-with-results) · [More filters](#more-filters) · [Wildcards](#flexible-patterns) |
 | Rearrange letters | [Anagram](#anagram) |
 | Check a spelling or meaning | [Dictionary and word cards](#dictionary-and-word-cards) · [Examples and origins](#examples-and-origins) |
@@ -46,9 +51,7 @@ If setup stops, free up space and tap **Retry**. Letterly can rebuild a damaged 
 | Keep a list or study words | [Save and export](#save-and-export) · [Collections](#collections) · [Saved and history](#saved-and-history) · [Flashcards and daily word](#flashcards-and-daily-word) |
 | Customize the app | [Colors, fonts and motion](#settings-and-appearance) · [Guided tours](#guided-tours) · [Help and licenses](#help-and-licenses) |
 
-[<img src="docs/guide/navigate.png" width="550" alt="Letterly header with the tab strip, Tour and Settings marked">](docs/guide/navigate.png)
-
-① Swipe across a page to change sections, or scroll the tab strip and tap a name. ② Start a **Tour** of the current section. ③ Open the **gear** for Settings. Tap any screenshot below to enlarge it.
+Swipe between sections or tap a tab. The **gamepad** opens Play & learn, **Tour** demonstrates the current section and the **gear** opens Settings. Tap a screenshot to enlarge it. The numbered close-ups below show where to tap. Some were captured in 3.1, so the header and result counts can differ.
 
 ## Try a five-letter pattern
 
@@ -100,7 +103,20 @@ Open **Pattern**. Try `C _ A _ E` and leave the two unknown positions blank.
 | Jump down the list | Return to the top |
 | --- | --- |
 | [<img src="docs/guide/down.png" width="340" alt="Jump down the list">](docs/guide/down.png) | [<img src="docs/guide/up.png" width="340" alt="Return to the top">](docs/guide/up.png) |
-| Leave all five squares open to get 22,824 matches. ① Tap or drag the edge bar. ② Scroll down and tap the double chevron to reach the last word. | ① Scroll up to reveal the upward shortcut. Tap it to jump to the first result. ② The count and **Filter list** stay above the words. |
+| Leave all five squares open to get 22,888 standard matches. ① Tap or drag the edge bar. ② Scroll down and tap the double chevron to reach the last word. | ① Scroll up to reveal the upward shortcut. Tap it to jump to the first result. ② The count and **Filter list** stay above the words. |
+
+## Clues and crosswords
+
+Keep `C _ A _ E` in the five boxes. Tap **Clues** above them, enter `machine`, apply the clue and tap **Find words**. Open **crane** to see the matching meaning. Try `bird machine` together and the two meanings of *crane* no longer qualify. All clue words must occur in one meaning.
+
+| To find | Try this |
+| --- | --- |
+| *mother-in-law* | Open **Clues → Spelling and vocabulary** and enter `6-2-3` in **New groups**. Letterly puts hyphens in boxes 7 and 10. |
+| *ice cream* | Use `3,5` to put a space in box 4. You can also tap any box and choose **Space**, **Hyphen** or **Apostrophe**. |
+| An answer without separators | Turn on **Crossword**. *Mother-in-law* fits 11 squares and keeps its original spelling in results. |
+| Names or accented spellings | Under **More filters**, choose **All** and turn on **Include names, spaces and punctuation**. |
+
+On a wide screen the results sit beside the boxes. Drag the divider sideways to give either area more room.
 
 ## More filters
 
@@ -249,19 +265,33 @@ Choose **Practice saved words** or open a collection and choose **Flashcards**. 
 | [<img src="docs/guide/practice.png" width="340" alt="Recall the meaning">](docs/guide/practice.png) | [<img src="docs/guide/reveal.png" width="340" alt="Check your answer">](docs/guide/reveal.png) |
 | ① Think of the definition, then choose **Reveal meaning**. | ① Go to the next word. On the last card, tap **Finish**. |
 
+## Review and backup
+
+On a word card, tap **Meaning options** to save just one definition. In **Saved**, open **Saved meanings** or **Practice saved words**. Rate each answer **Again**, **Hard**, **Good** or **Easy**. Choose **Again** to see it again in the current session.
+
+To move your lists to another phone, open **Settings → Backup and restore**. Choose what to include, enter a passphrase of at least ten characters and save the encrypted file. Keep the passphrase somewhere safe. Restoring merges your lists and skips existing words by default.
+
+## Games and daily exams
+
+Tap the **gamepad** beside **Tour**. **Close** takes you back to your search with the boxes and results intact.
+
+| Start a round | Read the clues | Finish the round |
+| --- | --- | --- |
+| [<img src="docs/play/home.png" width="220" alt="Pip beside Quick play, All games and Exam centre">](docs/play/home.png) | [<img src="docs/play/guess.png" width="220" alt="The middle E is correct, one E belongs elsewhere and the final E is unused">](docs/play/guess.png) | [<img src="docs/play/solved.png" width="220" alt="Solved puzzle with New round and Share score actions">](docs/play/solved.png) |
+| Tap **Guess the word** or browse **All games**. **Options** lets you choose a daily puzzle, fresh rounds or a numbered level. | In **GEESE**, the middle E stays put (✓), another E must move (↔) and there is no third E (–). The keyboard keeps the strongest clue for each letter. | Use **New round** to play again or **Share score** to send the result. **Progress** tracks your streak and personal bests. |
+
+**Exam centre** gives you 20 questions in 10 minutes. Pick a difficulty and decide whether mistakes should cost points. The timer keeps running if you leave. Resume the same day, then use **Show mistakes only** to review your answers.
+
+[See every game with screenshots](docs/GAMES.md) · [Daily puzzles, campaign levels and practice](docs/PLAY_AND_LEARN.md)
+
 ## Settings and appearance
 
-Tap the gear to open **Settings**. Letterly starts with the Ocean palette and follows your phone’s light or dark setting.
+Open the **gear → Appearance**. Letterly starts in Ocean and follows your phone’s light or dark setting.
 
-| Settings | Appearance |
-| --- | --- |
-| [<img src="docs/guide/settings.png" width="350" alt="Gear menu with shortcuts to appearance, tips, source notices, font licenses and privacy">](docs/guide/settings.png) | [<img src="docs/guide/appearance.png" width="350" alt="Appearance menu with color, display mode, typeface and reduced motion">](docs/guide/appearance.png) |
-| ① Tap **Appearance** to customize Letterly.<br>② Read **Search tips** for examples.<br>③ Check the dictionary sources.<br>④ Find a font license.<br>⑤ Read how the app handles your data. | ① **Color** offers 18 palettes.<br>② **Display** controls light and dark mode.<br>③ **Typeface** opens the font browser.<br>④ **Reduce motion** limits animation and starts tours paused.<br>⑤ Reset the preview. ⑥ Cancel to discard changes. ⑦ Apply to keep them. |
-
-| Choose a color | Choose a display mode |
-| --- | --- |
-| [<img src="docs/guide/colors.png" width="350" alt="Iris highlighted in the color picker">](docs/guide/colors.png) | [<img src="docs/guide/display.png" width="350" alt="Three display options with Follow device selected">](docs/guide/display.png) |
-| ① Scroll through the palettes. Tap **Iris** to preview purple. The check mark shows your current choice.<br>② Tap **Close** to leave the picker without choosing a new color. | ① **Follow device** switches with your phone.<br>② **Light** keeps light backgrounds.<br>③ **Dark** keeps dark backgrounds. |
+| Preview a theme | Compare colors | Choose a transition |
+| --- | --- | --- |
+| [<img src="docs/play/appearance.png" width="220" alt="Appearance with Color, Display, Typeface, Custom theme, My themes and Animation">](docs/play/appearance.png) | [<img src="docs/play/presets.png" width="220" alt="Color presets with samples for light and dark backgrounds">](docs/play/presets.png) | [<img src="docs/play/animations.png" width="220" alt="Seven animation options in the transition picker">](docs/play/animations.png) |
+| **Display** switches between light, dark and your phone’s setting. **Typeface** opens the font list. | Tap **Color** to compare 18 palettes. Each row shows the header and the accents for both display modes. | Tap **Animation** to try a transition. **Reduce motion** keeps Pip still and starts tours paused. |
 
 | Compare fonts | Find a typeface |
 | --- | --- |
@@ -270,26 +300,18 @@ Tap the gear to open **Settings**. Letterly starts with the Ocean palette and fo
 
 ### Preview before applying
 
-Try **Iris**, **Dark** and **Alegreya Sans** together. The preview changes as you choose. Tap **Apply** to keep it or **Cancel** to restore your previous appearance.
+For your own palette, open **Custom theme**. Drag on the wheel, adjust lightness and choose a gradient, header photo or black background. Tap **Preview**. **Apply** keeps your changes and **Cancel** restores your old look. Use **My themes** to save a favorite or share a theme file. Photos stay on your phone.
 
-| Iris in dark mode |
-| --- |
-| [<img src="docs/guide/preview.png" width="340" alt="Iris in dark mode">](docs/guide/preview.png) |
-| ① Reset to Ocean, Follow device, System and normal motion. ② Cancel the preview. ③ Apply your choices to every section. |
+[<img src="docs/play/colour.png" width="250" alt="Custom theme controls with the color wheel">](docs/play/colour.png)
 
 ## Guided tours
 
-Each tab has its own demonstration. It starts on your first visit unless you begin editing. Tap **Tour** to replay it anytime. The examples leave your own searches, bookmarks and files untouched.
-
-| Follow the demonstration | Take your time |
+| Follow Pip | Set a daily reminder |
 | --- | --- |
-| [<img src="docs/guide/tour.png" width="350" alt="The first Pattern tour step spotlights Word size and shows progress">](docs/guide/tour.png) | [<img src="docs/guide/manual.png" width="350" alt="The tour is paused with Back, Play and Next controls">](docs/guide/manual.png) |
-| ① **Skip tour** returns to the app. Tap **Tour** to restart later.<br>② **Back** revisits a step after you advance.<br>③ **Pause** holds the explanation.<br>④ **Next** moves ahead without waiting. | ① **Back** revisits the previous example.<br>② **Play** resumes autoplay, including when reduced motion is enabled.<br>③ **Next** advances one step while paused. |
+| [<img src="docs/play/pip-tour.png" width="255" alt="Pip guiding the first Pattern step with Word size highlighted">](docs/play/pip-tour.png) | [<img src="docs/play/pip-settings.png" width="255" alt="Daily word and Five letters reminder choices with a time picker">](docs/play/pip-settings.png) |
+| Tap **Tour** to see Letterly enter a search step by step. **Pause**, **Back** and **Next** let you set the pace. **Skip tour** returns to your work. Replay any time from the same tab. | Reminders start off. Open **Settings → Pip reminders**, choose **Daily word** or **Five letters**, tap the time and select **Enable reminders**. Allow notifications if prompted. |
 
-| Finish a section |
-| --- |
-| [<img src="docs/guide/done.png" width="350" alt="Saved tour complete with Replay and Done buttons">](docs/guide/done.png) |
-| ① **Replay** repeats the current section.<br>② **Done** closes the guide. Switch tabs for a different tour. |
+Tap a notification to open the word or start a round. Android may delay reminders to save power. Return to **Pip reminders** to test, reschedule or turn them off.
 
 ## Help and licenses
 
@@ -333,4 +355,4 @@ Letterly was created by Abid Al Hossain Swakkhar, Denesh Barua Pantho and Fahad 
 - Some icons use [Material Symbols](https://fonts.google.com/icons). [Icon license](app/src/main/assets/MaterialSymbols.txt)
 - Bundled typefaces come from [Google Fonts](https://github.com/google/fonts/tree/main/ofl). [Font licenses](app/src/main/assets/fonts)
 
-[Download Letterly](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.1.0/Letterly-3.1.0.apk) · [Back to the guide](#visual-walkthrough)
+[Download Letterly](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/download/v3.2.0/Letterly-3.2.0.apk) · [Back to the guide](#visual-walkthrough)

@@ -18,19 +18,60 @@ internal val Context.motion get() = !look.getBoolean("reduce",false) &&
 
 internal fun ease() = PathInterpolator(0.22f,0.05f,0.18f,1f)
 
-internal fun View.arrive(delay: Long = 0) {
+internal enum class MotionStyle(val title: String) {
+    RISE("Soft rise"), CUBIC("Cubic"), CIRCLE("Circular reveal"), SLIDE("Slide"),
+    FADE("Fade in and out"), ZOOM("Gentle zoom"), SPRING("Spring")
+}
+
+internal val Context.transitionStyle get() = MotionStyle.entries.getOrNull(look.getInt("animation",0)) ?: MotionStyle.RISE
+
+internal fun View.arrive(delay: Long = 0, style: MotionStyle = context.transitionStyle, direction: Int = 1) {
     animate().cancel()
-    val enabled = context.motion
-    alpha = if (enabled) 0f else 1f
-    translationY = if (enabled) context.dp(20).toFloat() else 0f
-    if (enabled) animate().alpha(1f).translationY(0f).setDuration(540)
-        .setStartDelay(delay).setInterpolator(ease()).start()
+    (getTag(R.id.reveal_animation) as? android.animation.Animator)?.cancel()
+    setTag(R.id.reveal_animation,null)
+    alpha = 1f
+    translationX = 0f
+    translationY = 0f
+    scaleX = 1f
+    scaleY = 1f
+    if (!context.motion) return
+    val curve = when (style) {
+        MotionStyle.CUBIC -> PathInterpolator(.2f,.8f,.2f,1f)
+        MotionStyle.SPRING -> android.view.animation.OvershootInterpolator(1.1f)
+        else -> ease()
+    }
+    when (style) {
+        MotionStyle.RISE -> translationY = context.dp(12).toFloat()
+        MotionStyle.CUBIC -> translationY = context.dp(24).toFloat()
+        MotionStyle.SLIDE -> translationX = context.dp(36).toFloat()*direction
+        MotionStyle.SPRING, MotionStyle.ZOOM -> { scaleX = .93f; scaleY = .93f }
+        MotionStyle.FADE -> Unit
+        MotionStyle.CIRCLE -> {
+            val token = Any()
+            setTag(R.id.reveal_animation,token)
+            androidx.core.view.OneShotPreDrawListener.add(this) {
+                if (getTag(R.id.reveal_animation) === token && isAttachedToWindow && width>0 && height>0) {
+                    val radius = kotlin.math.hypot(width.toDouble(),height.toDouble()).toFloat()*.51f+2f
+                    val anim = android.view.ViewAnimationUtils.createCircularReveal(this,width/2,height/2,0f,radius)
+                    setTag(R.id.reveal_animation,anim)
+                    anim.interpolator = curve
+                    anim.duration = 330
+                    anim.start()
+                }
+            }
+            return
+        }
+    }
+    alpha = if (style == MotionStyle.FADE) 0f else .48f
+    animate().alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
+        .setDuration(if (style==MotionStyle.SPRING) 390 else 275)
+        .setStartDelay(delay).setInterpolator(curve).start()
 }
 
 internal fun ViewGroup.flowChange() {
     if (isLaidOut && context.motion) {
         val changes = TransitionSet().addTransition(ChangeBounds()).addTransition(Fade())
-        changes.duration = 540
+        changes.duration = 300
         changes.interpolator = ease()
         TransitionManager.beginDelayedTransition(this,changes)
     }

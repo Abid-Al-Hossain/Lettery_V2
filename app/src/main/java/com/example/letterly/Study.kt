@@ -21,7 +21,8 @@ private val dailyWords = ("serendipity lucid cascade resilient flourish glimmer 
     "harvest nimble wander whisper harmony embrace clarity courage patient vibrant " +
     "orchid sincere silhouette ingenuity archer serene laughter prism").split(" ").distinct()
 
-internal fun dailyWord():String {
+internal fun dailyWord(selected:String?=null):String {
+    if(selected != null && selected in dailyWords) return selected
     val date=Calendar.getInstance()
     return dailyWords[(date.get(Calendar.YEAR)*365+date.get(Calendar.DAY_OF_YEAR))%dailyWords.size]
 }

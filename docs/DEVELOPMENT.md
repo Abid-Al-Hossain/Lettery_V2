@@ -54,6 +54,6 @@ To refresh the [device profile](https://developer.android.com/topic/performance/
 
 The previous schema 4 added the `pattern_extra` index to the existing SQLite format (user version 3). The index stores each extra title with its normalized key, position count, grammar flags and repeated-letter flag. Pattern uses the key for matching and the original title for display, export and card lookup. A plain grid keeps the A–Z vocabulary unless the wider search is enabled.
 
-The 3.1.0 release uses ten chunks. Keep all chunks and `lexicon.meta` from the same build together. The app verifies the new file before replacing the old one. See [3.1.0 release notes](releases/v3.1.0.md) for the APK checksum and signing certificate.
+The 3.2.0 release uses 24 chunks. Keep all chunks and `lexicon.meta` from the same build together. The app verifies the new file before replacing the old one. See [3.2.0 release notes](releases/v3.2.0.md) for the APK checksum and signing certificate.
 
 The verifier reconstructs the database, checks its digest and SQLite integrity, compares example queries to an independent scan and inspects sample details. Host timing is not phone performance. The instrumentation suite under `app/src/androidTest` requires a connected Android device. Keep it unlocked and Letterly in the foreground. The spotlight test checks actual screen pixels against the field positions in a dialog, including after scrolling. It processes screenshots in memory and discards them after each check.

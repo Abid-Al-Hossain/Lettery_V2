@@ -1,5 +1,25 @@
 # Letterly Android QA
 
+## GitHub release 3.2.0
+
+The [signed APK](releases/v3.2.0.md) uses version code 5, minimum API 23 and target API 36. It passed zip alignment and v1, v2 and v3 signature verification. Its signing certificate matches the published 3.1.0 APK. The offline manifest has no Internet permission.
+
+- Both APK variants built. All 32 JVM tests passed. Debug lint reported 152 warnings and release lint reported 149. Each had one hint and zero errors.
+- The deep scan of the signed APK verified the dictionary digest, 781,771 puzzle spellings, 1,423,411 cards, 1,967,575 senses and 76 bundled font notices. The independent relationship check passed 12,297 comparisons.
+- The Infinix X6728 received the 3.2.0 debug build in place. It launched and its installed APK hash matched the local debug file. The phone uses a different signing key, so this check does not establish an on-device upgrade from the public 3.1.0 APK. The feature tests below preceded the version bump.
+
+## Pip, notifications and window sizes
+
+The baseline for this work is [10d463d](https://github.com/Abid-Al-Hossain/Lettery_V2/commit/10d463db636c60bfa836c059e2aa74a3d9bb25d2). Both debug packages assembled. Android lint reported 0 errors, 152 warnings and 1 hint. The 32 JVM tests include 139,392 slot sizing combinations and 3,650 daily scheduling checks across Dhaka, New York, London, Sydney and UTC. The scheduling test covers two years of 18:00 reminders and minute boundaries. Android may defer an alarm even when the local time calculation is correct.
+
+On the Infinix X6728 the complete isolated run passed 34 of 35 cases. The notification test reached Play, but changing the activity intent stopped AndroidX from recognizing teardown. The corrected test verifies that a five-letter board is displayed and then restores the original intent for test cleanup. It passed separately on the same APK. The earlier appearance test also moved from scrolling to checking the visibility of the pinned Apply and Cancel controls.
+
+- The sizing test inflates 21 headers and 42 search workspaces on the phone. It uses seven widths from 320 to 1,280 dp, three font scales and two heights. It checks the panel placement and visible sizes. This does not cover every screen, physical fold posture, large keyboard or OEM window manager.
+- [Pip’s 25 frames](play/pip-poses.png) show five reactions. The tour, reminder settings, presets and motion screens were captured on the phone. The animation test selects Circular reveal and exercises all seven entrance styles through their settled state.
+- The reminder test grants permission only to the disposable package. It enables Five letters, invokes the receiver, checks the actual Android notification and large icon, tests cancellation and same-day suppression, and sends the notification intent. A real scheduled overnight wait, reboot and the device’s lock-screen presentation remain untested.
+
+An independent contrast calculation used all 18 preset XML styles under values and values-night. For each style it checked white on the header, the on-accent colour on primary, and primary, ink and muted text against canvas, surface and soft. The lowest of the 396 ratios was 4.96 to 1. This checks specified colour pairs and does not cover arbitrary photos or every disabled state.
+
 ## Quick play and repeat startup
 
 The final debug build passed 30 JVM tests and 33 OfflineTest cases on the Infinix X6728, plus the separate ResponsivenessTest. Gradle assembled the app and lint found 0 errors, 140 warnings and 1 hint. Earlier runs exposed a shortcut activity teardown failure and an Espresso timeout while editing a personal word. The shortcut now preserves the original launch intent and tracks handling in saved state. The personal word test passed on the complete rerun without a change to its timeout.

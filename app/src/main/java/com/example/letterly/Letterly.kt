@@ -66,6 +66,22 @@ class Letterly : AppCompatActivity() {
         exportFile.launch("Letterly.txt")
     }
 
+    internal fun sizeHeader(header:View) {
+        val config=header.resources.configuration
+        val brand=header.findViewById<TextView>(R.id.brand)
+        val compact=config.screenWidthDp<360 || config.fontScale>1.3f
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            brand,12,27,1,android.util.TypedValue.COMPLEX_UNIT_DIP)
+        if (compact) {
+            header.setPadding(dp(5),0,dp(3),0)
+            header.findViewById<TextView>(R.id.tour).apply {
+                setPadding(dp(5),0,dp(5),0)
+                maxLines=1
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,16f)
+            }
+        }
+    }
+
     override fun onCreate(state: Bundle?) {
         installAppearance()
         super.onCreate(state)
@@ -79,11 +95,17 @@ class Letterly : AppCompatActivity() {
         findViewById<TextView>(R.id.brand).letterFont(true)
         findViewById<TextView>(R.id.tour).letterFont()
         sections = findViewById(R.id.sections)
+        sizeHeader(findViewById(R.id.header))
         upgrade = Upgrade(this)
+        findViewById<View>(R.id.root).addOnLayoutChangeListener { v,l,_,r,_,oldL,_,oldR,_ ->
+            if (r-l != oldR-oldL) ViewCompat.requestApplyInsets(v)
+        }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
                 WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(safe.left,0,safe.right,safe.bottom)
+            val available=view.width.takeIf { it>0 } ?: dp(resources.configuration.screenWidthDp)
+            val side=((available-safe.left-safe.right-dp(960))/2).coerceAtLeast(0)
+            view.setPadding(safe.left+side,0,safe.right+side,safe.bottom)
             val inset = findViewById<View>(R.id.statusInset)
             if (inset.layoutParams.height != safe.top) {
                 inset.layoutParams = inset.layoutParams.apply { height = safe.top }
@@ -163,17 +185,25 @@ class Letterly : AppCompatActivity() {
         }.showNow(supportFragmentManager,"play")
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        if(vm.ready && sections.adapter!=null) handleLaunch(intent)
+    }
+
     private fun handleLaunch(request:android.content.Intent) {
         // Preserve the incoming intent throughout the Android activity lifecycle.
-        if (handledLaunch) return
+        if (handledLaunch || supportFragmentManager.isStateSaved) return
         handledLaunch = true
+        if(request.action==OPEN_FIVE || request.action=="com.example.letterly.DAILY") {
+            (supportFragmentManager.findFragmentByTag("reminders") as? RemindersDialog)?.dismissNow()
+        }
         if (request.action == OPEN_PLAY || request.action == OPEN_FIVE) {
             val five = request.action == OPEN_FIVE
             openPlay(five)
             return
         }
         if(request.action=="com.example.letterly.DAILY") {
-            openWord(dailyWord())
+            openWord(dailyWord(request.getStringExtra("dailyWord")))
         }
     }
 
@@ -196,14 +226,9 @@ class Letterly : AppCompatActivity() {
                 if (delta == 0) return
                 // Long jumps should never inflate or animate through intervening forms.
                 val adjacent = kotlin.math.abs(delta) == 1
-                sections.animate().cancel()
-                sections.translationX = 0f
-                sections.setCurrentItem(tab.position, motion && adjacent)
-                if (motion && !adjacent) {
-                    sections.translationX = dp(if (delta > 0) 16 else -16).toFloat()
-                    sections.animate().translationX(0f).setStartDelay(0).setDuration(180)
-                        .setInterpolator(ease()).start()
-                }
+                val nativeSwipe = motion && adjacent && transitionStyle == MotionStyle.RISE
+                sections.setCurrentItem(tab.position, nativeSwipe)
+                if (!nativeSwipe) sections.arrive(direction=if(delta>0) 1 else -1)
             }
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
             override fun onTabReselected(tab: TabLayout.Tab) = Unit

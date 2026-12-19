@@ -16,7 +16,7 @@ import kotlin.math.sin
 
 /** Pip carries a letter tile and writes with the nib at the end of the tail. */
 class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
-    enum class Mood { HELLO, SOLVED, THINK }
+    enum class Mood { HELLO, SOLVED, THINK, GUIDE, WINK }
     private var pose = Mood.HELLO
     private var t = 1f
     private var motion: ValueAnimator? = null
@@ -40,6 +40,15 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
+    // Static frames are also used by the notification and by render tests.
+    internal fun poseAt(to: Mood, progress: Float) {
+        motion?.cancel()
+        startOnAttach = false
+        pose = to
+        t = progress.coerceIn(0f,1f)
+        invalidate()
+    }
+
     fun react(to: Mood) {
         motion?.cancel()
         pose = to
@@ -49,7 +58,13 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
         if (startOnAttach || !context.motion ||
             (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) return
         motion = ValueAnimator.ofFloat(0f,1f).apply {
-            duration = when (to) { Mood.SOLVED -> 850L; Mood.THINK -> 880L; Mood.HELLO -> 720L }
+            duration = when (to) {
+                Mood.SOLVED -> 1280L
+                Mood.THINK -> 1120L
+                Mood.HELLO -> 1100L
+                Mood.GUIDE -> 900L
+                Mood.WINK -> 780L
+            }
             interpolator = LinearInterpolator()
             addUpdateListener { t = it.animatedValue as Float; invalidate() }
             start()
@@ -89,18 +104,28 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
     override fun onDraw(canvas: Canvas) = with(canvas) {
         val scale = minOf(this@Pip.width,this@Pip.height)/144f
         val wave = sin(Math.PI*t).toFloat()
-        val bounce = if (pose == Mood.SOLVED) wave*wave else 0f
+        // Crouch before takeoff, then follow the big hop with a smaller one.
+        fun arc(begin: Float, end: Float): Float {
+            val u = ((t-begin)/(end-begin)).coerceIn(0f,1f)
+            return 4*u*(1-u)
+        }
+        val happy = pose == Mood.SOLVED
+        val bounce = if (happy) arc(.13f,.58f) + .42f*arc(.64f,.94f) else 0f
+        val squash = if (happy) arc(0f,.13f)+arc(.58f,.64f)*.64f+arc(.94f,1f)*.28f else 0f
+        val guide = if (pose == Mood.GUIDE) wave else 0f
+        val wink = pose == Mood.WINK && t in 0.24f..0.67f
         val curious = if (pose == Mood.THINK) wave else 0f
-        val wag = sin(3*Math.PI*t).toFloat()*wave
+        val wag = sin(4*Math.PI*t).toFloat()*wave
         save()
         translate((this@Pip.width-144*scale)/2,(this@Pip.height-144*scale)/2)
         scale(scale,scale)
         pen.style = Paint.Style.FILL
         pen.color = ColorUtils.setAlphaComponent(ink,40)
         drawOval(20f+8*bounce,127f,123f-8*bounce,137f,pen)
-        translate(0f,-13*bounce)
+        translate(0f,-11*bounce)
+        scale(1f+.045f*squash,1f-.085f*squash,62f,130f)
         save()
-        rotate(-9f*wag,88f,119f)
+        rotate(-13f*wag,88f,119f)
         shape(tail,coat,3f)
         shape(tip,ink)
         dot(118f,82f,3.1f,cream)
@@ -112,7 +137,8 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
         shape(feet,ink)
 
         save()
-        rotate(8*curious-4*wag,60f,81f)
+        rotate(10*curious-5*wag+6*guide,60f,81f)
+        translate(0f,guide*3f - wave*1.6f)
         shape(head,coat,3.2f)
         shape(ears,ink)
         shape(innerEar,blush)
@@ -124,24 +150,35 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
             pen.style = Paint.Style.FILL
             pen.color=blush
             drawOval(x+dx-7f,73f,x+dx+7f,80f,pen)
-            if (blink || bounce>.64f) {
+            if ((blink && pose != Mood.WINK) || (wink && x>60) || bounce>.64f) {
                 pen.color=ink
                 pen.strokeWidth=3.7f
                 pen.style=Paint.Style.STROKE
                 drawArc(x-8f,61f,x+8f,76f,195f,150f,false,pen)
             } else {
-                val pupil = x + curious*2.3f
+                val pupil = x + curious*3f + guide*2.4f
+                save()
+                translate(0f,2.8f*guide - 1.6f*curious)
                 dot(pupil,63f,9.5f,ink)
                 dot(pupil,67.3f,4.1f,vest)
                 dot(pupil-2.8f,59.4f,3.2f,Tone.WHITE)
                 dot(pupil+3.1f,66.5f,1.45f,cream)
+                restore()
             }
         }
         shape(nose,ink)
         pen.style=Paint.Style.STROKE
         pen.strokeWidth=2.7f
         drawPath(if (pose==Mood.THINK) thoughtful else smile,pen)
-        if (bounce>.55f) shape(laugh,ink)
+        if (bounce>.27f || wink || (pose == Mood.HELLO && wave>.46f)) {
+            shape(laugh,ink)
+            shape(tongue,blush)
+        }
+        if (curious>.4f) {
+            pen.color=ink
+            pen.style=Paint.Style.STROKE
+            drawArc(75f,46f,87f,51f,205f,130f,false,pen)
+        }
         restore()
 
         save()
@@ -159,17 +196,27 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
         dot(40f,112f-4*bounce,8f,ink)
         dot(40f,111f-4*bounce,5.5f,cream)
         save()
-        val hello = if (pose==Mood.HELLO) wave else 0f
+        val hello = if (pose==Mood.HELLO || pose==Mood.WINK) wave else 0f
         rotate(22*wag,88f,108f)
-        val pawX=86f+10*hello
-        val pawY=110f-19*hello-4*bounce
+        val pawX=86f+11*hello + guide*19f + curious*2f
+        val pawY=110f-23*hello-12*bounce-14*guide-18*curious
         dot(pawX,pawY,8.5f,ink)
         dot(pawX,pawY-1,6f,cream)
         if (hello > .25f) dot(pawX,pawY-1,2.7f,blush)
         restore()
+        if (guide>0f || curious>0f) {
+            save()
+            translate(133f,29f-4*wave)
+            scale(wave,wave)
+            pen.color=accent
+            pen.textSize=25f
+            pen.isFakeBoldText=true
+            drawText(if(guide>0f) "!" else "?",-7f,9f,pen)
+            restore()
+        }
         if (bounce>0f) {
             save()
-            translate(112f,42f-10*bounce)
+            translate(123f,49f-10*bounce)
             scale(bounce,bounce)
             shape(star,accent)
             translate(-11f,-12f)
@@ -197,6 +244,7 @@ class Pip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = nul
         val smile=path("M51 77 Q55 83 60 77 Q65 83 69 77")
         val thoughtful=path("M57 80 Q60 78 64 80")
         val laugh=path("M51 77 Q60 83 69 77 Q60 97 51 77")
+        val tongue=path("M56 83 Q60 80 64 83 Q60 87 56 83 Z")
         val letter=path("M53 95 L60 95 L60 111 L72 111 L72 118 L53 118 Z")
         val star=path("M0 -12 Q2 -2 11 0 Q2 2 0 12 Q-2 2 -11 0 Q-2 -2 0 -12 Z")
     }

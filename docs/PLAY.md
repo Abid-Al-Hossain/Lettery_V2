@@ -1,6 +1,6 @@
 # Letterly on Google Play
 
-This checklist covers a future Play submission. The [GitHub release](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.1.0) ships the offline edition with unlimited saves and export. Both editions share an application ID. Check signing compatibility before offering an update across distribution channels.
+This checklist covers a future Play submission. The [GitHub release](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.2.0) ships the offline edition with unlimited saves and export. Both editions share an application ID. Check signing compatibility before offering an update across distribution channels.
 
 ## Listing draft
 
@@ -16,7 +16,7 @@ English vocabulary comes from the English Speller Database and English Wiktionar
 
 For the optional Play edition add the following sentence. A one-time purchase unlocks export and more than three saved searches.
 
-The development dictionary alone uses 313,120,322 compressed bytes. Check the actual download size in Play Console and test an in-place upgrade with enough temporary storage for both dictionaries.
+The 3.2.0 dictionary alone uses 313,120,322 compressed bytes. Check the actual download size in Play Console and test an in-place upgrade with enough temporary storage for both dictionaries.
 
 ## Before the first upload
 
@@ -37,6 +37,8 @@ The development dictionary alone uses 313,120,322 compressed bytes. Check the ac
 6. For the Play edition use test payment methods only. Verify cancel, pending, successful purchase, acknowledgment, offline restart, restore after reinstallation, another account and refunded access. Client-side verification is less resistant to tampering. Offline state can remain stale until Play reconnects.
 
 ## Privacy policy draft
+
+Optional local reminders use Android notifications and inexact alarms. Letterly saves the time, reminder type and delivery day locally and reschedules after reboot. Reminders default to off. Android can show the daily word on the lock screen. No remote push service is used.
 
 Letterly stores dictionary data, saved words, search history and preferences on the device. It does not send search terms to a dictionary provider, use analytics or display ads. Exports are saved through Android to a destination chosen by the user. A selected cloud provider may process exported files under its own privacy policy.
 

@@ -107,6 +107,7 @@ class SectionTour : DialogFragment() {
     private var job: Job? = null
     private var completed = -1
     private lateinit var chapter: TextView
+    private lateinit var guide: Pip
     private lateinit var progress: ProgressBar
     private var ended = false
     private val chapters by lazy {
@@ -128,9 +129,13 @@ class SectionTour : DialogFragment() {
         content.setBackgroundResource(R.color.surface)
         val bar = content.row()
         bar.setBackgroundColor(host.barColor)
+        val config=resources.configuration
+        val sideBySide=config.screenWidthDp>=840 ||
+            (config.screenHeightDp<510 && config.screenWidthDp>=580)
+        guide=bar.pip(if(config.screenWidthDp<360 || config.screenHeightDp<480) 46 else 56,Pip.Mood.HELLO)
         heading = bar.label("",16,bold=true).apply {
             setTextColor(Color.WHITE)
-            setPadding(host.dp(14),0,0,0)
+            setPadding(host.dp(5),0,0,0)
             layoutParams = LinearLayout.LayoutParams(0,-2,1f)
         }
         bar.action("Skip tour") { finish() }.apply {
@@ -144,13 +149,17 @@ class SectionTour : DialogFragment() {
         }
         content.addView(progress,LinearLayout.LayoutParams(-1,host.dp(5)))
         stage = TourStage(host,mode)
-        content.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
+        val demo=if(sideBySide) content.row().apply {
+            layoutParams=LinearLayout.LayoutParams(-1,0,1f)
+        } else content
+        demo.addView(stage,if(sideBySide) LinearLayout.LayoutParams(0,-1,1.65f)
+            else LinearLayout.LayoutParams(-1,0,1f))
         val notes = host.column(12)
         chapter = notes.label("",15,R.color.accent,true)
         tip = notes.label("",16).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         val caption = ScrollView(host).apply { addView(notes) }
-        content.addView(caption,LinearLayout.LayoutParams(-1,host.dp(
-            (resources.configuration.screenHeightDp/4).coerceIn(92,158))))
+        demo.addView(caption,if(sideBySide) LinearLayout.LayoutParams(0,-1,1f)
+            else LinearLayout.LayoutParams(-1,host.dp((config.screenHeightDp/4).coerceIn(72,158))))
         val buttons = content.row()
         back = buttons.action("Back") { move(index-1) }
         pause = buttons.action("Pause") {
@@ -160,6 +169,7 @@ class SectionTour : DialogFragment() {
                 return@action
             }
             paused = !paused
+            guide.react(if(paused) Pip.Mood.THINK else Pip.Mood.WINK)
             updateButtons()
         }
         next = buttons.action("Next",true) {
@@ -198,6 +208,12 @@ class SectionTour : DialogFragment() {
                 }
                 while (isActive) {
                     val step = steps[index]
+                    guide.react(when {
+                        index==0 -> Pip.Mood.HELLO
+                        step.target=="submit" || step.target=="save" -> Pip.Mood.WINK
+                        step.target=="More filters" || step.target=="slot0" -> Pip.Mood.THINK
+                        else -> Pip.Mood.GUIDE
+                    })
                     chapter.text = chapters[index]
                     chapter.arrive()
                     tip.text = step.tip
@@ -209,6 +225,7 @@ class SectionTour : DialogFragment() {
                     hold(maxOf(6500,step.tip.length*78))
                     if (index == steps.lastIndex) {
                         ended = true
+                        guide.react(Pip.Mood.SOLVED)
                         chapter.text = "✓  " + mode.title + " tour complete"
                         tip.text = "Choose Done to try it yourself, or Replay to see this guide again."
                         (tip.parent.parent as ScrollView).scrollTo(0,0)
@@ -218,6 +235,7 @@ class SectionTour : DialogFragment() {
                         break
                     }
                     if (chapters[index+1] != chapters[index]) {
+                        guide.react(Pip.Mood.SOLVED)
                         chapter.text = "✓  " + chapters[index] + " complete"
                         tip.text = "Up next  ·  " + chapters[index+1]
                         (tip.parent.parent as ScrollView).scrollTo(0,0)
@@ -246,7 +264,7 @@ class SectionTour : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(-1,-1)
+        dialog?.window?.setLayout(if(resources.configuration.screenWidthDp>1100) host.dp(1080) else -1,-1)
     }
     override fun onResume() { super.onResume(); move(index) }
     override fun onPause() { job?.cancel(); super.onPause() }

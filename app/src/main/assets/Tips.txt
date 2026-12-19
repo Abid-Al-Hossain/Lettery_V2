@@ -53,6 +53,12 @@ Save a word from its card or a search from its results. Up to 50 recent searches
 Games
 Tap the gamepad beside Tour, then tap Guess the word for a five-letter round. Quick play also keeps your most recent other game within reach. Back returns you to the menu you started from. On supported launchers, long-press Letterly for Five letters or Play & learn.
 
+Pip reminders
+Open Settings → Pip reminders, choose Daily word or Five letters and tap the time to change it. Tap Enable reminders and allow notifications if Android asks. Use Send test reminder to try it. Tap the notification to open the word or start a round. Android may delay delivery to save power. Turn off reminders at any time in the same panel.
+
+Motion and colour
+In Settings → Appearance, tap Color to compare the header, light accent and dark accent. Tap Animation to preview how screens enter. Apply keeps your choices. Cancel discards them. Reduce motion takes priority over the selected animation.
+
 Pip is the fox carrying an L tile. Pip wears your theme colours, waves in Quick play and celebrates a solution. Enable Reduce motion in Appearance for a still illustration.
 
 Today's puzzle is the same for people on the same local date with the same puzzle version. In All games, tap a name to play or Options to change difficulty, try a daily puzzle or pick a numbered level. The same level always starts the same way. The wider built-in word list checks guesses. Personal entries never change a shared puzzle.
