@@ -12,7 +12,7 @@ Letterly searches **780,508 A–Z spellings** for puzzles. Dictionary also cover
 
 [Install](#download-and-install) · [Try a puzzle](#try-a-five-letter-pattern) · [Browse the guide](#visual-walkthrough) · [What’s new in 3.1.0](https://github.com/Abid-Al-Hossain/Lettery_V2/releases/tag/v3.1.0)
 
-[Preview the new games, daily exam and custom themes](docs/PLAY_AND_LEARN.md) in the development build.
+[Preview Quick play, 24 games, the daily exam and custom themes](docs/PLAY_AND_LEARN.md) in the development build.
 
 ## Download and install
 

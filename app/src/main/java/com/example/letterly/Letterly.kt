@@ -40,6 +40,7 @@ class Letterly : AppCompatActivity() {
         movingPages.first { it == null || index in it }
     }
     private var interactedWithPage = false
+    private var handledLaunch = false
     private val tourRequest = Runnable { showTour(false) }
     private val exportFile = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val query = vm.exportQuery?.let(::decode)
@@ -68,6 +69,7 @@ class Letterly : AppCompatActivity() {
     override fun onCreate(state: Bundle?) {
         installAppearance()
         super.onCreate(state)
+        handledLaunch = state?.getBoolean("handledLaunch") == true
         theme.applyStyle(palettes.values.elementAt(look.getInt("palette",0).coerceIn(0,palettes.size-1)),true)
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContentView(R.layout.activity_letterly)
@@ -91,9 +93,7 @@ class Letterly : AppCompatActivity() {
         findViewById<View>(R.id.tour).setOnClickListener { showTour(true) }
         findViewById<View>(R.id.options).setOnClickListener { options() }
         findViewById<View>(R.id.playLearn).setOnClickListener {
-            hideKeyboard()
-            if(vm.ready && !supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentByTag("play")==null)
-                PlayHub().showNow(supportFragmentManager,"play")
+            openPlay(false)
         }
         val status = findViewById<LinearLayout>(R.id.status)
         lifecycleScope.launch {
@@ -107,8 +107,6 @@ class Letterly : AppCompatActivity() {
                     }
                     if (vm.ready && status.getChildAt(0) is LogoLoader) {
                         (status.getChildAt(0) as LogoLoader).progressTo(100)
-                        if (motion && (status.getChildAt(1) as TextView).text.contains("%"))
-                            kotlinx.coroutines.delay(360)
                     }
                     status.removeAllViews()
                     status.isVisible = !vm.ready
@@ -127,7 +125,13 @@ class Letterly : AppCompatActivity() {
                         else -> if (sections.adapter == null) {
                             setupTabs()
                             sections.arrive()
-                            openDaily(intent)
+                            handleLaunch(intent)
+                            sections.post {
+                                if (!isFinishing && !isDestroyed) {
+                                    reportFullyDrawn()
+                                    lifecycleScope.launch(Dispatchers.IO) { installPlayShortcuts(applicationContext) }
+                                }
+                            }
                             sections.postDelayed({ if (!isFinishing && !isDestroyed) speaker.prepare() }, 400)
                         }
                     }
@@ -136,15 +140,39 @@ class Letterly : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("handledLaunch", handledLaunch)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if(vm.ready) openDaily(intent)
+        handledLaunch = false
+        if(vm.ready) handleLaunch(intent)
     }
 
-    private fun openDaily(request:android.content.Intent) {
+    private fun openPlay(five: Boolean) {
+        if (!vm.ready || supportFragmentManager.isStateSaved ||
+            supportFragmentManager.fragments.any { it is androidx.fragment.app.DialogFragment }) return
+        interactedWithPage = true
+        sections.removeCallbacks(tourRequest)
+        hideKeyboard()
+        PlayHub().apply {
+            arguments = Bundle().apply { putBoolean("five", five) }
+        }.showNow(supportFragmentManager,"play")
+    }
+
+    private fun handleLaunch(request:android.content.Intent) {
+        // Preserve the incoming intent throughout the Android activity lifecycle.
+        if (handledLaunch) return
+        handledLaunch = true
+        if (request.action == OPEN_PLAY || request.action == OPEN_FIVE) {
+            val five = request.action == OPEN_FIVE
+            openPlay(five)
+            return
+        }
         if(request.action=="com.example.letterly.DAILY") {
-            request.action=null
             openWord(dailyWord())
         }
     }

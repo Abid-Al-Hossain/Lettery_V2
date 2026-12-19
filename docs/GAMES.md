@@ -2,7 +2,7 @@
 
 [How to play](PLAY_AND_LEARN.md) · [Rules and comparisons](GAME_RULES.md)
 
-Choose **All games**, select a game, and start **Campaign level 21** to try these examples. Each row contains three real screens from the same phone. Expand the tips after trying the puzzles.
+Choose **All games**, tap **Options** next to a game, and start **Campaign level 21** to try these examples. Each row contains three real screens from the same phone. Expand the tips after trying the puzzles.
 
 <table>
 <tr><td width="33%"><strong>Guess the word</strong></td><td width="33%"><strong>Word scramble</strong></td><td width="33%"><strong>Meaning master</strong></td></tr>

@@ -1,4 +1,4 @@
-Games and exams store scores, attempts, missed words and progress on this phone. Shared scores go to the app you choose. A header photo is copied and cropped locally. Theme files include settings only. Your exported backup excludes game progress, saved theme presets and photos. Clear Android app storage to remove all local data.
+Games and exams store the most recent game, scores, attempts, missed words and progress on this phone. Shared scores go to the app you choose. A header photo is copied and cropped locally. Theme files include settings only. Your exported backup excludes game progress, saved theme presets and photos. Clear Android app storage to remove all local data.
 
 Letterly processes searches on your device. The app stores saved words, searches and up to 50 recent queries locally. It uses no advertising, analytics, account or dictionary service. You can remove saved items, clear history in Saved or erase app storage in Android settings.
 

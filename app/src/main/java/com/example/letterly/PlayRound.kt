@@ -33,7 +33,15 @@ internal fun PlayHub.gameSetup(game:Game) {
     body.label("Levels get harder at 21 and 51. Revisit a number to replay it. Replays give no extra XP.",14,R.color.muted)
 }
 
-internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.os.Bundle?=null) {
+internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.os.Bundle?=null, quickFrom:String?=null) {
+    val origin = resume?.getString("quickFrom") ?: quickFrom
+    val returnTo: () -> Unit = {
+        when (origin) {
+            "home" -> home()
+            "games" -> games()
+            else -> gameSetup(game)
+        }
+    }
     val day=calendarDay()
     val series=resume?.getString("series") ?: when(mode) {
         0 -> "D/$day/$game"
@@ -47,16 +55,19 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
         else -> if(number<21) 0 else if(number<51) 1 else 2
     }
     val title=when(mode) { 0 -> "Daily";1 -> "Endless";3 -> "Five letters";else -> "Level $number" }
-    page(game.title) { gameSetup(game) }
+    page(game.title, returnTo)
     val token=serial
     val seed=stableSeed(series)
-    body.loader(54)
     lifecycleScope.launch {
+        val pending = launch {
+            delay(160)
+            if (serial==token && isAdded) body.loader(54)
+        }
         val recent=prefs.getString("recent/$game","").orEmpty().split('|')
         val puzzle=withContext(Dispatchers.Default) {
             fun draw(s:Long):Puzzle {
                 if (mode != 3) return deck.puzzle(game,s,band)
-                val five=deck.targets.filter { it.length==5 }
+                val five=deck.fiveLetters
                 return Puzzle(five[Random(s).nextInt(five.size)],"5 letters")
             }
             var p=resume?.getString("answer")?.let { Puzzle(it,"") } ?: draw(seed)
@@ -66,15 +77,12 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
             }
             p
         }
+        pending.cancel()
         if(serial!=token || !isAdded) return@launch
+        if (game!=Game.GUESS && prefs.getString("lastGame",null)!=game.name)
+            prefs.edit().putString("lastGame",game.name).apply()
         if(resume==null && (mode==1 || mode==3)) prefs.edit().putString("recent/$game",(listOf(puzzle.answer)+recent).take(8).joinToString("|")).apply()
         body.removeAllViews()
-        body.label("$title  ·  ${deck.levels[band]}",14,R.color.accent,true)
-        body.label(game.hint,15,R.color.muted)
-        val board=body.panel()
-        val message=body.label("",16,R.color.accent,true)
-        val controls=host.column()
-        body.addView(controls)
         val moves=mutableListOf<String>()
         var wrong=0
         var hints=0
@@ -93,9 +101,12 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
                 if(mode==2 && prefs.getInt("level/$game",1)==number) edit.putInt("level/$game",minOf(100000,number+1))
                 edit.apply()
             }
-            page(game.title) { gameSetup(game) }
+            page(game.title, returnTo)
             body.panel().apply {
-                label(if(win) "Solved" else "Round over",26,R.color.accent,true)
+                row().apply {
+                    pip(76,if(win) Pip.Mood.SOLVED else Pip.Mood.THINK)
+                    label(if(win) "Solved" else "Round over",24,R.color.accent,true)
+                }
                 label("$score points   ·   Best $best   ·   +$xp XP",15,R.color.muted)
                 label(detail,18,bold=true)
                 if (guessGame != null) guessHistory(guessGame)
@@ -103,7 +114,7 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
             }
             val advance=mode==2 && win && number<100000
             body.action(when { advance->"Next level";mode==1 || mode==3->"New round";else->"Try again" },true) {
-                startGame(game,mode,if(advance) number+1 else number)
+                startGame(game,mode,if(advance) number+1 else number, quickFrom=origin)
             }
             body.action("Share score") { share("${game.title} · $title · $score points · $series") }
             body.action("All games",false,::games)
@@ -120,6 +131,7 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
             }
             saveGuess = {
                 android.os.Bundle().apply {
+                    putString("quickFrom",origin)
                     putInt("mode",mode)
                     putInt("levelNumber",number)
                     putString("series",series)
@@ -133,6 +145,12 @@ internal fun PlayHub.startGame(game:Game,mode:Int,number:Int=1, resume:android.o
             guessBoard(guessGame,title,token,::finish)
             return@launch
         }
+        body.label("$title  ·  ${deck.levels[band]}",14,R.color.accent,true)
+        body.label(game.hint,15,R.color.muted)
+        val board=body.panel()
+        val message=body.label("",16,R.color.accent,true)
+        val controls=host.column()
+        body.addView(controls)
         fun giveUp() {
             controls.action("Show solution") {
                 finish(false,when(game) {

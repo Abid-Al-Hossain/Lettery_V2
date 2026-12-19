@@ -12,8 +12,24 @@
 - [x] Custom OKLCH wheel, automatic contrast, backgrounds, shapes, theme library and sharing
 - [x] Earlier development build checked with 26 JVM tests, 29 Infinix tests, APK, AAB and installed data checks
 - [x] [Game rules](GAME_RULES.md), duplicate-letter feedback, custom keyboard, tappable racks and a [24-game walkthrough](GAMES.md)
-- [x] Current game build checked with 30 JVM tests and four targeted Infinix tests including all 72 game and difficulty combinations
+- [x] Quick play build checked with 30 JVM tests, 33 Infinix functional tests and one device timing test, including 72 solved rounds and six Pip palettes
 - [x] Update [walkthrough](PLAY_AND_LEARN.md), privacy and QA report
+
+## Quick play and responsiveness
+
+- [x] Start Guess from the gamepad in two taps. Keep the most recent other game beside it. Start any game from its row and use Options for the longer setup path.
+- [x] Provide Android launcher shortcuts for Five letters and Play & learn. Keep search state when a game closes.
+- [x] Load puzzle data off the UI thread once per activity model. Reuse recent result windows, position counts and word cards until library changes.
+- [x] Draw Pip from local vector paths. Use the active theme accent for the tile, adapt the fur and eyes to that colour and respect Reduce motion. Keep the original Letterly logo in the header.
+- [ ] Observe new players finding a game, starting it, changing difficulty and returning to a partially filled Pattern. Record time, wrong turns and completion alongside tap counts.
+
+### Design notes
+
+[Nielsen Norman Group on navigation](https://www.nngroup.com/articles/3-click-rule/) explains why scanning menus and waiting between steps both matter. Letterly keeps a short list of frequently useful actions and a separate full list. [Android shortcuts](https://developer.android.com/develop/ui/compose/system/shortcuts/creating-shortcuts) provide another entry point for repeat players.
+
+[Android startup guidance](https://developer.android.com/topic/performance/issues/launch-time) separates the first visible frame from readiness for interaction. [Slow rendering guidance](https://developer.android.com/topic/performance/issues/render) informed the work to avoid rebuilding unchanged keys and rows. See [QA](QA.md) for what the device measurements include.
+
+[Duolingo’s character design article](https://blog.duolingo.com/building-character/) discusses using a shared visual vocabulary. Pip uses Letterly’s rounded tiles and a fountain pen tail. Round cheeks, larger eyes and a smaller nose draw on [research into how people perceive facial proportions](https://pmc.ncbi.nlm.nih.gov/articles/PMC3260535/). Short reactions leave controls usable throughout. Android exposes the [system animator preference](https://developer.android.com/reference/android/animation/ValueAnimator#areAnimatorsEnabled()) from API 26.
 
 ## Remaining device coverage
 

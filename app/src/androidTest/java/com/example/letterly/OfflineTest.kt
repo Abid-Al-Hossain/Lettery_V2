@@ -467,7 +467,7 @@ class OfflineTest {
             }
             visible("All games")
             onView(withText("All games")).perform(scrollTo(),click())
-            onView(withText("Guess the word")).perform(scrollTo(),click())
+            onView(withContentDescription("Options for Guess the word")).perform(scrollTo(),click())
             onView(withText("Five letters · 6 tries")).perform(scrollTo(),click())
             visible("Find a 5-letter word")
             tap("a")
@@ -672,6 +672,92 @@ class OfflineTest {
                 waitFor(scenario) { find(it,"Solved")!=null }
                 java.io.File(context.cacheDir,"played.txt").appendText("Solved $game level $number\n")
             }
+        }
+    }
+
+    @Test fun pipThemeGallery() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            select(scenario,Mode.PATTERN)
+            val image = android.graphics.Bitmap.createBitmap(864,576,android.graphics.Bitmap.Config.ARGB_8888)
+            scenario.onActivity { host ->
+                val canvas = android.graphics.Canvas(image)
+                val looks = listOf(Appearance(0,1,0,false), Appearance(10,1,0,false),
+                    Appearance(0,2,0,false), Appearance(0,1,0,false,Skin(305,24,55)),
+                    Appearance(0,2,0,false,Skin(32,22,65,black=true)),
+                    Appearance(0,1,0,false,Skin(90,36,99)))
+                for ((i,look) in looks.withIndex()) {
+                    val theme=look.themed(host)
+                    val x=i%3*288
+                    val y=i/3*288
+                    canvas.save()
+                    canvas.translate(x.toFloat(),y.toFloat())
+                    canvas.clipRect(0,0,288,288)
+                    canvas.drawColor(if (look.skin.black) android.graphics.Color.BLACK else theme.getColor(R.color.canvas))
+                    val fox=Pip(theme)
+                    fox.layout(0,0,288,288)
+                    fox.draw(canvas)
+                    canvas.restore()
+                    // Centre of the blank right half of the tile, clear of the glyph.
+                    assertTrue(image.getPixel(x+142,y+202)==theme.accent)
+                    assertTrue(Tone.contrast(Tone.on(theme.accent),theme.accent)>=4.5)
+                }
+                assertTrue(host.findViewById<android.view.ViewGroup>(R.id.header).getChildAt(0) is android.widget.ImageView)
+            }
+            val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+            java.io.File(dir,"pip-themes.png").outputStream().use {
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
+            }
+        }
+    }
+
+    @Test fun quickPlayAndPip() {
+        Assume.assumeTrue(context.packageName.endsWith(".guide"))
+        fun waitText(scenario:ActivityScenario<Letterly>, text:String) = waitFor(scenario) {
+            val hub=it.supportFragmentManager.findFragmentByTag("play") as? PlayHub
+            val hits=ArrayList<View>()
+            hub?.dialog?.window?.decorView?.findViewsWithText(hits,text,View.FIND_VIEWS_WITH_TEXT)
+            hits.any { hit -> hit.isShown && hit.width>0 }
+        }
+        ActivityScenario.launch(Letterly::class.java).use { scenario ->
+            fun snap(name:String, main:Boolean=false) {
+                if(android.os.Build.VERSION.SDK_INT<26) return
+                Thread.sleep(850)
+                lateinit var window:android.view.Window
+                scenario.onActivity {
+                    window=if(main) it.window else (it.supportFragmentManager.findFragmentByTag("play") as PlayHub).requireDialog().window!!
+                }
+                val dir=java.io.File(context.cacheDir,"readme").apply { mkdirs() }
+                ReadmeScreens().captureWindow(window,java.io.File(dir,"$name.png"))
+            }
+            select(scenario,Mode.PATTERN)
+            snap("pip-header",true)
+            onView(withId(R.id.playLearn)).perform(click())
+            waitText(scenario,"Quick play")
+            snap("quick")
+            onView(withText("Guess the word")).perform(click())
+            waitText(scenario,"Find a 5-letter word")
+            snap("quick-board")
+            pressBack()
+            waitText(scenario,"Quick play")
+            onView(withText("All games")).perform(scrollTo(),click())
+            snap("pip-all")
+            onView(withText("Word scramble")).perform(scrollTo(),click())
+            waitText(scenario,Game.SCRAMBLE.hint)
+            pressBack()
+            waitText(scenario,"Tap a game to play")
+            pressBack()
+            waitText(scenario,"Quick play")
+            onView(withText("Close")).perform(click())
+        }
+        val intent=android.content.Intent(context,Letterly::class.java).setAction(OPEN_FIVE)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<Letterly>(intent).use { scenario ->
+            waitText(scenario,"Find a 5-letter word")
+            onView(withText("Close")).perform(click())
+            scenario.recreate()
+            select(scenario,Mode.PATTERN)
+            scenario.onActivity { assertTrue(it.supportFragmentManager.findFragmentByTag("play")==null) }
         }
     }
 
@@ -1077,7 +1163,11 @@ class OfflineTest {
                     assertTrue(all.all { it.length == 8 && it.startsWith("s") && it.endsWith("e") })
                     assertTrue("saleable" in all)
                     val personal=org.json.JSONArray("""[{"source":"personal","pos":"noun","senses":[{"meaning":"A test definition","synonyms":["book"]}]}]""")
+                    val customSearch=Search(text="zzmoonle??")
+                    assertTrue(repo.page(Matcher.compile(customSearch),0,null).rows.isEmpty())
+                    assertTrue(repo.distribution(customSearch).all { it.isEmpty() })
                     repo.saveWord(null,"zzmoonleaf",personal)
+                    assertTrue(repo.distribution(customSearch)[0]['z']==1)
                     assertTrue(repo.page(Matcher.compile(Search(text="zzmoonle??")),0,null).rows.contains("zzmoonleaf"))
                     assertTrue(repo.page(Matcher.compile(Search(Mode.ANAGRAM,"faelnoomzz")),0,null).rows.contains("zzmoonleaf"))
                     assertTrue(repo.page(Matcher.compile(Search(Mode.SYNONYM,"zzmoonleaf")),0,null).rows.contains("book"))

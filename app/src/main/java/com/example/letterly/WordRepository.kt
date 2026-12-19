@@ -25,11 +25,8 @@ data class Results(val rows: List<String>, val total: Int, val offset: Int, val 
 class WordRepository(private val context: Context) {
     private lateinit var db: SQLiteDatabase
 
-    // Validate on cold open, changed files and after repair. Reuse a successful
-    // check only within this process, never across app restarts.
     private fun File.hasDigest(expected: String, size: Long): Boolean {
         if (!isFile || length() != size) return false
-        if (verified == (absolutePath to lastModified()) && inputStream().use { it.read() } == 83) return true
         val md = MessageDigest.getInstance("SHA-256")
         inputStream().use { file ->
             val buffer = ByteArray(128 * 1024)
@@ -399,6 +396,10 @@ class WordRepository(private val context: Context) {
 
     suspend fun distribution(query: Search) = withContext(Dispatchers.IO) {
         val plan = Matcher.compile(query)
+        val version = synchronized(cards) {
+            hints.get(plan)?.let { return@withContext it }
+            revision
+        }
         val counts = Array(Matcher.slots(query.text).size) { mutableMapOf<Char,Int>() }
         db.rawQuery(plan.sources(keysOnly = true),plan.bindings()).use {
             while(it.moveToNext()) {
@@ -410,6 +411,7 @@ class WordRepository(private val context: Context) {
                 }
             }
         }
+        synchronized(cards) { if (version == revision) hints.put(plan,counts) }
         counts
     }
 
@@ -420,7 +422,10 @@ class WordRepository(private val context: Context) {
         val directory = context.noBackupFilesDir
         val target = File(directory, "words-$hash.db")
         synchronized(WordRepository::class.java) {
-            if (!target.hasDigest(hash, meta.getLong("bytes"))) {
+            val receipt = DictionaryReceipt(target,hash)
+            val expectedSize = meta.getLong("bytes")
+            val known = target.isFile && target.length() == expectedSize && receipt.current()
+            fun extract() {
                 val temp = File(directory, "install.tmp")
                 try {
                     val digest = MessageDigest.getInstance("SHA-256")
@@ -443,8 +448,17 @@ class WordRepository(private val context: Context) {
                     temp.delete()
                 }
             }
-            connect(target)
-            verified = target.absolutePath to target.lastModified()
+            if (!known && !target.hasDigest(hash, expectedSize)) extract()
+            try {
+                connect(target)
+                if (!known) receipt.remember()
+            } catch (error: android.database.sqlite.SQLiteException) {
+                // Never discard the personal database. Only replace a damaged asset.
+                if (!known || target.hasDigest(hash, expectedSize)) throw error
+                extract()
+                connect(target)
+                receipt.remember()
+            }
             directory.listFiles()?.filter { it != target && it.name.matches(Regex("words-[a-f0-9]{64}[.]db")) }
                 ?.forEach { it.delete() }
         }
@@ -459,7 +473,14 @@ class WordRepository(private val context: Context) {
             val signal = CancellationSignal()
             continuation.invokeOnCancellation { signal.cancel() }
             try {
-                continuation.resume(count(plan,signal))
+                val previous = synchronized(cards) { firstPages.get(plan) }
+                val total = count(plan,signal)
+                synchronized(cards) {
+                    if (previous?.counting == true && firstPages.get(plan) === previous) {
+                        firstPages.put(plan,previous.copy(total=total,counting=false))
+                    }
+                }
+                continuation.resume(total)
             } catch (e: Exception) {
                 continuation.resumeWithException(e)
             }
@@ -468,9 +489,20 @@ class WordRepository(private val context: Context) {
 
     suspend fun page(plan: Plan, start: Int, knownTotal: Int?, deferCount: Boolean = false): Results =
         withContext(Dispatchers.IO) {
+            val first = start == 0 && knownTotal == null
+            val version = synchronized(cards) {
+                if (first) firstPages.get(plan)?.let {
+                    if (!it.counting || deferCount) return@withContext it
+                }
+                revision
+            }
+            fun remember(results: Results): Results {
+                if (first) synchronized(cards) { if (version == revision) firstPages.put(plan, results) }
+                return results
+            }
             plan.lookup?.let { typed ->
                 val matches = lookup(typed)
-                return@withContext Results(matches.drop(start).take(PAGE), matches.size, start)
+                return@withContext remember(Results(matches.drop(start).take(PAGE), matches.size, start))
             }
             suspendCancellableCoroutine { continuation ->
                 val signal = CancellationSignal()
@@ -493,7 +525,7 @@ class WordRepository(private val context: Context) {
                         rows.size <= PAGE -> start + rows.size
                         else -> count(plan,signal)
                     }
-                    continuation.resume(Results(if (reverse) rows.reversed() else rows.take(PAGE),total,start,pending))
+                    continuation.resume(remember(Results(if (reverse) rows.reversed() else rows.take(PAGE),total,start,pending)))
                 } catch (e: Exception) {
                     continuation.resumeWithException(e)
                 }
@@ -545,12 +577,16 @@ class WordRepository(private val context: Context) {
     // Shared read-only snapshots. Never publish an old read after a personal edit.
     internal data class CardData(val entries: List<JSONObject>, val usage: ContextExample?,
         val key: String, val note: String, val bases: List<String>, val band: String, val personal: Boolean)
-    private val cards = android.util.LruCache<String, CardData>(20)
+    private val cards = android.util.LruCache<String, CardData>(24)
+    private val firstPages = android.util.LruCache<Plan,Results>(16)
+    private val hints = android.util.LruCache<Plan,Array<MutableMap<Char,Int>>>(6)
     private var revision = 0L
 
     private fun invalidateCards() = synchronized(cards) {
         revision++
         cards.evictAll()
+        firstPages.evictAll()
+        hints.evictAll()
     }
 
     internal suspend fun card(word: String): CardData {
@@ -589,6 +625,5 @@ class WordRepository(private val context: Context) {
 
     companion object {
         const val PAGE = 80
-        private var verified: Pair<String, Long>? = null
     }
 }

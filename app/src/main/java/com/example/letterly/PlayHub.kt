@@ -49,12 +49,14 @@ class PlayHub: DialogFragment() {
     internal var saveGuess: (() -> Bundle)? = null
     internal var serial=0
     private var place="home"
+    private var listOffset=0
     internal var dailyOpen=false
     internal var level:Int
         get()=prefs.getInt("level",0).coerceIn(0,2)
         set(value) { prefs.edit().putInt("level",value).apply() }
 
     override fun onCreateDialog(savedInstanceState:Bundle?):Dialog {
+        listOffset=savedInstanceState?.getInt("gamesOffset") ?: 0
         val frame=host.column()
         frame.setBackgroundColor(if(host.skin.black) Color.BLACK else host.getColor(R.color.canvas))
         val bar=frame.row()
@@ -77,17 +79,27 @@ class PlayHub: DialogFragment() {
             layoutParams=LinearLayout.LayoutParams(-2,-2)
         }
         body=host.column(14)
-        body.loader(64)
+
         scroll=ScrollView(host).apply { addView(body) }
         frame.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         lifecycleScope.launch {
-            deck=withContext(Dispatchers.IO) {
-                fun lines(name:String)=host.assets.open("$name-v1.txt").bufferedReader().use { it.readLines() }
-                Deck(lines("practice"),lines("targets"),lines("sounds"))
+            val pending = launch {
+                delay(160)
+                body.loader(64)
             }
+            try {
+                deck = host.vm.gameDeck.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                body.removeAllViews()
+                body.label("Game files could not be opened. Reopen Letterly to try again.")
+                return@launch
+            } finally { pending.cancel() }
             val guess = savedInstanceState?.getBundle("guess")
             if (guess != null) startGame(Game.GUESS, guess.getInt("mode"), guess.getInt("levelNumber"), guess)
             else if(savedInstanceState?.getBoolean("daily")==true) startExam(true)
+            else if (savedInstanceState == null && arguments?.getBoolean("five")==true) quick(Game.GUESS)
             else when(savedInstanceState?.getString("place")) {
                 "games" -> games()
                 "exam" -> exams()
@@ -103,6 +115,7 @@ class PlayHub: DialogFragment() {
     }
 
     override fun onSaveInstanceState(outState:Bundle) {
+        outState.putInt("gamesOffset",listOffset)
         saveGuess?.let { outState.putBundle("guess",it()) }
         outState.putString("place",place)
         outState.putBoolean("daily",dailyOpen)
@@ -159,58 +172,84 @@ class PlayHub: DialogFragment() {
             .putInt("xp",prefs.getInt("xp",0)+total).apply()
         return total
     }
-    private fun progress() {
+    private fun progress(): String {
         val xp=prefs.getInt("xp",0)
         val rank=listOf("Beginner","Learner","Explorer","Scholar","Expert","Master","Grandmaster","Lexicon legend")
             .get(listOf(0,500,1500,5000,15000,30000,75000,150000).indexOfLast { it<=xp })
         val streak=if(prefs.getInt("active",-1)>=calendarDay()-1) prefs.getInt("streak",0) else 0
-        body.label("$rank   ·   $xp XP   ·   $streak day streak",15,R.color.accent,true)
+        return "$rank  ·  $xp XP  ·  $streak day streak"
     }
     internal fun difficulty(change:()->Unit) {
         val line=body.row()
         deck.levels.forEachIndexed { i,name -> line.action(name,level==i) { level=i; change() } }
     }
+    private fun quick(game:Game) {
+        startGame(game, if (game == Game.GUESS) 3 else 1, quickFrom=place)
+    }
+
     internal fun home() {
         place="home"
         page("Play & learn") { dismiss() }
-        progress()
         val today=calendarDay()
-        val game=Game.entries[today%Game.entries.size]
-        body.panel().apply {
-            label("DAILY CHALLENGE",13,R.color.accent,true)
-            label(game.title,23,bold=true)
-            label(game.hint,15,R.color.muted)
-            action(if(prefs.contains("won/D/$today/$game")) "Play again" else "Play today’s puzzle",true) { startGame(game,0) }
+        val daily=Game.entries[today%Game.entries.size]
+        val recent = prefs.getString("lastGame",null)
+        val last = Game.entries.firstOrNull { it.name==recent && it!=Game.GUESS }
+        val gamesToShow = listOfNotNull(Game.GUESS,last,Game.SCRAMBLE,Game.HANG,Game.GRID).distinct().take(4)
+        body.row().apply {
+            pip(68,Pip.Mood.HELLO)
+            val words = host.column(4)
+            addView(words,LinearLayout.LayoutParams(0,-2,1f))
+            words.label("Quick play",21,bold=true)
+            words.label(progress(),13,R.color.accent,true)
         }
-        body.panel().apply {
-            label("Daily exam",21,bold=true)
-            label("20 questions  ·  10 minutes",15,R.color.muted)
-            row().apply {
-                action(if(prefs.contains("exam/$today")) "Review" else if(prefs.contains("run/$today")) "Resume" else "Start",true) { startExam(true) }
-                action("Practice") { exams() }
+        gamesToShow.chunked(2).forEach { pair ->
+            body.row().apply {
+                pair.forEach { game -> playButton(game.title, game==Game.GUESS) { quick(game) } }
             }
         }
-        body.tiles(listOf("All games","Exam centre","Progress","Saved words")) {
-            when(it) {
-                0 -> games()
-                1 -> exams()
-                2 -> stats()
-                else -> {
-                    val words=host.vm.library.list("favorites")
-                    if(words.isEmpty()) Toast.makeText(host,"Save a word from its card to practise.",Toast.LENGTH_LONG).show()
-                    else { dismiss(); host.practice(words) }
-                }
+        body.row().apply {
+            playButton("All games",true) { listOffset=0; games() }
+            playButton("Exam centre",false,::exams)
+        }
+        body.label("Today",18,bold=true)
+        val completed=prefs.contains("won/D/$today/$daily")
+        body.playButton((if(completed) "Replay" else "Daily puzzle")+"  ·  "+daily.title) { startGame(daily,0,quickFrom=place) }
+        val exam = when {
+            prefs.contains("exam/$today") -> "Review daily exam"
+            prefs.contains("run/$today") -> "Resume daily exam"
+            else -> "Daily exam  ·  20 questions in 10 min"
+        }
+        body.playButton(exam) { startExam(true) }
+        val word = dailyWord()
+        body.playButton("Word of the day  ·  $word") { dismiss(); host.openWord(word) }
+        body.row().apply {
+            playButton("Progress",false,::stats)
+            playButton("Saved words") {
+                val words=host.vm.library.list("favorites")
+                if(words.isEmpty()) Toast.makeText(host,"Save a word from its card to practise.",Toast.LENGTH_LONG).show()
+                else { dismiss(); host.practice(words) }
             }
         }
-        body.action("Word of the day · "+dailyWord()) { dismiss(); host.openWord(dailyWord()) }
     }
+
     internal fun games() {
         place="games"
         page("Games",::home)
-        progress()
-        body.label("Choose a game",22,bold=true)
-        body.label("Daily puzzles, endless rounds and numbered levels",14,R.color.muted)
-        body.tiles(Game.entries.map { it.title }) { gameSetup(Game.entries[it]) }
+        body.label("Tap a game to play",19,bold=true)
+        body.label("Choose Options for difficulty, daily puzzles or levels.",14,R.color.muted)
+        Game.entries.forEach { game ->
+            body.row().apply {
+                playButton(game.title) { listOffset=scroll.scrollY; quick(game) }
+                playButton("Options") { listOffset=scroll.scrollY; gameSetup(game) }.apply {
+                    contentDescription="Options for "+game.title
+                    layoutParams=LinearLayout.LayoutParams(-2,-2).apply { marginStart=host.dp(4) }
+                }
+            }
+        }
+        val current = serial
+        if (listOffset > 0) scroll.post {
+            if (serial == current) scroll.scrollTo(0,listOffset)
+        }
     }
     internal fun exams() {
         place="exam"
@@ -220,7 +259,7 @@ class PlayHub: DialogFragment() {
     internal fun stats() {
         place="stats"
         page("Your progress",::home)
-        progress()
+        body.label(progress(),15,R.color.accent,true)
         body.label("Wins · ${prefs.getInt("wins",0)}   Perfect exams · ${prefs.getInt("perfect",0)}",16,bold=true)
         body.label("Earn 10 XP for a new win and 50 XP for a daily exam. Get 100 bonus XP at seven consecutive days and 500 at thirty.",14,R.color.muted)
         examHistory()
@@ -229,4 +268,36 @@ class PlayHub: DialogFragment() {
             if(best>0) body.action("${game.title} · best $best") { gameSetup(game) }
         }
     }
+}
+
+
+// The menu has many short-lived actions. Use a simple button with the current
+// theme, a real ripple and keyboard focus instead of inflating a card for each.
+internal fun LinearLayout.playButton(title: String, primary: Boolean=false, tap: () -> Unit): Button {
+    val ctx = context
+    val face = if (primary) ctx.accent else ctx.getColor(R.color.surface)
+    val ink = if (primary) Tone.on(face) else ctx.accent
+    val shape = GradientDrawable().apply {
+        setColor(face)
+        cornerRadius = ctx.dp(ctx.skin.radius).toFloat()
+        if (!primary) setStroke(ctx.dp(1),ctx.getColor(R.color.line))
+    }
+    val button=Button(ctx,null,0).apply {
+        minHeight=ctx.dp(50)
+        setPadding(ctx.dp(10),ctx.dp(8),ctx.dp(10),ctx.dp(8))
+        background=android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x40808080),shape,null)
+        text=title
+        textSize=15f
+        setTextColor(ink)
+        gravity=Gravity.CENTER
+        letterFont(true)
+        isAllCaps=false
+        setOnClickListener { tap() }
+    }
+    val params=if (orientation==LinearLayout.HORIZONTAL) LinearLayout.LayoutParams(0,-2,1f)
+        else LinearLayout.LayoutParams(-1,-2)
+    params.setMargins(ctx.dp(3),ctx.dp(3),ctx.dp(3),ctx.dp(3))
+    addView(button,params)
+    return button
 }

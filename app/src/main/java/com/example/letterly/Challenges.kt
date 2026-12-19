@@ -32,7 +32,9 @@ internal class Deck(lines:List<String>,val targets:List<String>,sounds:List<Stri
     val pronunciations=sounds.map { it.split('|') }.groupBy { it.first() }
     val levels=listOf("Easy","Medium","Hard")
     val bands=listOf(3..5,5..7,7..15)
-    fun pool(level:Int)=targets.filter { it.length in bands[level] }
+    private val pools = bands.map { band -> targets.filter { it.length in band } }
+    val fiveLetters = targets.filter { it.length == 5 }
+    fun pool(level:Int)=pools[level]
     fun lessons(level:Int)=lessons.subList(24*level,24*(level+1))
 
     // The seed, selection order and assets together define format v1.

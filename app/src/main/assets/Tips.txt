@@ -51,7 +51,11 @@ In Settings, choose Backup and restore. Select what to include and use a passphr
 Save a word from its card or a search from its results. Up to 50 recent searches are kept on this device.
 
 Games
-Tap the gamepad beside Tour. Today's puzzle is the same for people on the same local date with the same puzzle version. Choose All games for a daily puzzle in any game, a fresh random round or a numbered level. The same level always starts the same way. The wider built-in word list checks guesses. Personal entries never change a shared puzzle.
+Tap the gamepad beside Tour, then tap Guess the word for a five-letter round. Quick play also keeps your most recent other game within reach. Back returns you to the menu you started from. On supported launchers, long-press Letterly for Five letters or Play & learn.
+
+Pip is the fox carrying an L tile. Pip wears your theme colours, waves in Quick play and celebrates a solution. Enable Reduce motion in Appearance for a still illustration.
+
+Today's puzzle is the same for people on the same local date with the same puzzle version. In All games, tap a name to play or Options to change difficulty, try a daily puzzle or pick a numbered level. The same level always starts the same way. The wider built-in word list checks guesses. Personal entries never change a shared puzzle.
 
 Guess the word
 Choose Five letters for six tries or select a variable-length puzzle. Tap the keyboard to spell a word, then Check. Hold Delete to clear the row. Tap How to play for larger keys. Only new dictionary words use a turn.

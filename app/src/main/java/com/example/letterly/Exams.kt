@@ -164,7 +164,10 @@ private fun PlayHub.report(run:JSONObject) {
     val score=run.getInt("score")/10.0
     val good=run.getInt("right")
     val line="$score / ${questions.size}"
-    body.label(line,28,R.color.accent,true)
+    body.row().apply {
+        pip(74,if(good==questions.size) Pip.Mood.SOLVED else Pip.Mood.THINK)
+        label(line,28,R.color.accent,true)
+    }
     body.label(run.getString("date")+" · $good correct"+if(good==questions.size) " · Perfect!" else "",16,bold=true)
     if(run.getInt("xp")>0) body.label("Daily award · ${run.getInt("xp")} XP")
     body.row().apply {

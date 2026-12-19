@@ -6,6 +6,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -39,6 +41,12 @@ class WordViewModel(app: Application, private val saved: SavedStateHandle) : And
         set(value) { saved["export"] = value }
 
     init { install() }
+
+    // Load the small immutable exercise files once per activity model, off the UI thread.
+    internal val gameDeck = viewModelScope.async(Dispatchers.IO) {
+        fun lines(name: String) = app.assets.open("$name-v1.txt").bufferedReader().use { it.readLines() }
+        Deck(lines("practice"),lines("targets"),lines("sounds"))
+    }
 
     fun install() {
         installation.value = Screen.Loading("Preparing the offline dictionary…")
@@ -91,7 +99,7 @@ class WordViewModel(app: Application, private val saved: SavedStateHandle) : And
         }
         tasks[section] = viewModelScope.launch {
             try {
-                if (live) delay(180)
+                if (live) delay(if (section == Mode.DICTIONARY) 105 else 145)
                 if (live && section == Mode.DICTIONARY) {
                     val names = words.suggestions(query.text, correct = false)
                     state.value = if (names.isEmpty()) Screen.Form else Screen.Matches(

@@ -4,7 +4,7 @@
 
 ## Guess the word
 
-For a five-letter round, open **All games → Guess the word → Five letters · 6 tries**. Daily, endless and numbered rounds retain Letterly’s different word lengths and turn limits. Only a new dictionary word of the required length uses a turn.
+For a five-letter round, tap the **gamepad → Guess the word**. Use **All games → Options** next to the title to change the mode. Daily, endless and numbered rounds retain Letterly’s different word lengths and turn limits. Only a new dictionary word of the required length uses a turn.
 
 [Stanford’s word-game exercise](https://nifty.stanford.edu/2022/eroberts-spelling-bee-wordle/Wordle/java/WordleAssignment.pdf) explains duplicate accounting and why a keyboard should keep the best evidence for each letter. [These worked cases](https://poozee.com/blog/wordle-double-letters) demonstrate the effect of repeated letters. Letterly uses its own puzzle lists, scoring and hints.
 

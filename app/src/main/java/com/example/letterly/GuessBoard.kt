@@ -31,6 +31,7 @@ internal class GuessStrip(context: Context, private val length: Int) : View(cont
     private var current = false
 
     fun bind(word: String, result: GuessRow?, active: Boolean) {
+        if (letters == (result?.word ?: word) && marks == result?.marks.orEmpty() && current == active) return
         letters = result?.word ?: word
         marks = result?.marks.orEmpty()
         current = active
@@ -85,6 +86,7 @@ internal fun LinearLayout.guessHistory(game: GuessRound) {
 }
 
 private fun Button.keyFace(mark: Mark, name: String) {
+    if (contentDescription == "$name, " + mark.description) return
     val fill = if (mark == Mark.UNUSED) context.getColor(R.color.surface) else mark.fill
     setTextColor(Tone.on(fill))
     val cap = GradientDrawable().apply {
@@ -107,7 +109,7 @@ internal fun PlayHub.alphabet(keyboard: LinearLayout, keys: MutableMap<Char, But
         val inset = host.dp(when (letters.length) { 9 -> 12; 7 -> 30; 2 -> 68; else -> 0 })
         line.setPadding(inset, 0, inset, 0)
         letters.forEach { letter ->
-            val key = Button(host).apply {
+            val key = Button(host, null, 0).apply {
                 isAllCaps = false
                 setPadding(0, 0, 0, 0)
                 minWidth = 0
@@ -186,9 +188,9 @@ internal fun PlayHub.guessBoard(game: GuessRound, title: String, token: Int,
     val keyboard = host.column()
     body.addView(keyboard)
     val controls = body.row()
-    val hint = controls.action("Hint") {}
-    val enter = controls.action("Check", true) {}
-    val erase = controls.action("Delete") {}
+    val hint = controls.playButton("Hint") {}
+    val enter = controls.playButton("Check", true) {}
+    val erase = controls.playButton("Delete") {}
     val legend = body.label(Game.GUESS.hint, 13, R.color.muted)
     legend.gravity = Gravity.CENTER
     fun refresh(error: String? = null) {
@@ -214,7 +216,7 @@ internal fun PlayHub.guessBoard(game: GuessRound, title: String, token: Int,
         alphabet(keyboard, keys, ::input)
         updateKeys()
     }
-    help.action("How to play") {
+    help.playButton("How to play") {
         val wide = prefs.getBoolean("wideKeys", false)
         MaterialAlertDialogBuilder(host)
             .setTitle("$width letters · $limit tries")

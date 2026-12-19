@@ -1,5 +1,26 @@
 # Letterly Android QA
 
+## Quick play and repeat startup
+
+The final debug build passed 30 JVM tests and 33 OfflineTest cases on the Infinix X6728, plus the separate ResponsivenessTest. Gradle assembled the app and lint found 0 errors, 140 warnings and 1 hint. Earlier runs exposed a shortcut activity teardown failure and an Espresso timeout while editing a personal word. The shortcut now preserves the original launch intent and tracks handling in saved state. The personal word test passed on the complete rerun without a change to its timeout.
+
+The phone checks cover Back from two menu paths, shortcut entry, activity recreation after closing, same-length dictionary damage, personal word cache invalidation and 72 solved rounds across the 24 games. The [six-palette gallery](play/pip-themes.png) was drawn on Android with light, night, AMOLED and custom themes. The test checks tile pixels against the theme accent and a minimum 4.5 to 1 contrast for the L. The original launcher image remains in the search header. The phone captures show individual frames, so they do not measure animation smoothness.
+
+The checkpoint is [d633217](https://github.com/Abid-Al-Hossain/Lettery_V2/commit/d633217340da0e5f7c878af02f2b305a3fb5cb93). On the Infinix X6728, the five-letter path used to be gamepad → All games → Guess the word → Five letters. Now it is gamepad → Guess the word. Any game can start in three taps plus scrolling. Options keeps the difficulty and level controls available.
+
+`ResponsivenessTest.readyAndPlay` runs in the isolated debug package with the dictionary already installed. It measures from ActivityScenario launch until the repository is ready and tabs have an adapter. It then opens Play six times, starts the five-letter round directly and requests the first page of an open five-position search. Each UI wait polls layout at 10 ms intervals. The page sample excludes drawing and the final count. Real users spend additional time reading, scrolling and choosing actions.
+
+| Measurement | d633217 | Quick play and themed Pip |
+| --- | ---: | ---: |
+| Installed dictionary and tabs ready, one process launch | 3,664 ms | 1,642 ms |
+| Play menu laid out, median of six | 234 ms | 106 ms |
+| Five-letter board laid out, median of six | 197.5 ms | 185 ms |
+| First repository page, median of six | 8 ms | 6 ms |
+
+The first board took 361 ms in this run compared with 237 ms before. The six new board samples were 361, 338, 186, 143, 139 and 184 ms. The first search page took 24 ms compared with 20 ms before. The small median differences for those two operations need more sampling. These timings come from one physical phone running debug builds, with no first-install extraction or human task timing. They cannot predict performance on other devices.
+
+The installer fully hashes newly extracted data. On repeat launches it checks the saved hash identifier, file identity, size, timestamps and nine 4 KiB samples. A missing, changed or seven-day-old record requires a full check. A SQLite open failure after a fast check also triggers full verification before replacing a damaged bundled database. Damage outside sampled pages with unchanged metadata could remain undetected until the next full check. Personal data stays in a separate database.
+
 ## Game verification on the Infinix X6728
 
 See the [rules and sources](GAME_RULES.md) and [screenshots of all 24 games](GAMES.md).
@@ -77,7 +98,7 @@ The importer retained 533,552 etymology records, including 24,983 longer than th
 - Exact Dictionary searches preserve case and accents. The fallback ignores case and combining marks. Try `New York`, `don’t`, `café`, `mother-in-law` and `ice cream`. Type `germinat` for completion and submit `germniate` for correction. Suggestions are limited to six. Corrections consider one edit for inputs of 2–256 characters. When fewer than six suggestions match, a second pass checks two edits against ranked common words for 5–24 characters.
 - Pattern and Anagram accept up to 256 positions. The longest A–Z item in this snapshot has 100 letters. The longest additional title has 115 characters. Use `pneumonoultramicroscopicsilicovolcanoconiosis` for a 45-letter regression check.
 - The earlier expression index on pronunciation length failed on SQLite 3.8.10.2. The new schema indexes a stored integer. Opening it and running `PRAGMA quick_check` passed with that engine. This checks the database format only. [SQLite expression index compatibility](https://sqlite.org/expridx.html)
-- The installer hashes the database on a cold open. It can reuse that check for an unchanged file within the same process. The instrumentation test damages a same-length temporary copy, checks automatic replacement and searches the restored data. It leaves the main dictionary and library alone.
+- At this earlier checkpoint, the installer hashed the database on a cold open and reused that check for an unchanged file within the same process. The instrumentation test damages a same-length temporary copy, checks automatic replacement and searches the restored data. It leaves the main dictionary and library alone.
 
 ### Personal entries and search checks
 

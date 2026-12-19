@@ -6,7 +6,9 @@ These screens are in the development build. The [3.1.0 download](../README.md#do
 
 ## Start a round
 
-Tap the **gamepad** beside Tour. Your current pattern and search results stay in place while you play.
+Tap the **gamepad** beside Tour, then **Guess the word** for a five-letter round. Quick play keeps the most recent other game beside Guess. Tap **Back** to return to the menu or **Close** to get back to your search. Your boxes and results stay in place.
+
+On supported Android launchers, press and hold the Letterly icon. Choose **Five letters** to start playing or **Play & learn** to pick a game or exam. The shortcuts appear after you open the app and the dictionary is ready.
 
 <table>
 <tr>
@@ -15,11 +17,25 @@ Tap the **gamepad** beside Tour. Your current pattern and search results stay in
 <td width="33%"><img src="play/cross.png" alt="Mini crossword with two clues and a marked intersection"></td>
 </tr>
 <tr>
-<td>Choose <strong>All games</strong> below the exam card. Each game has a daily puzzle, random rounds and numbered levels.</td>
+<td>Open <strong>All games</strong>. Tap a game to start, or use <strong>Options</strong> beside its name for difficulty, daily puzzles and levels.</td>
 <td>In <strong>Letter grid</strong>, try <strong>C → A → T</strong> from the left of row two. Tap <strong>Check</strong>. Find two more words of at least three letters. Tap the last tile again to undo.</td>
 <td>In <strong>Mini crossword</strong>, scroll down to enter Across first. Here its eighth letter fills the blue square, the sixth letter of Down.</td>
 </tr>
 </table>
+
+<details>
+<summary>Where is the gamepad? How do I change a level?</summary>
+
+| Start from search | Pick a mode | Play again |
+| --- | --- | --- |
+| <img src="play/start.png" width="230" alt="The gamepad is between Letterly and Tour"> | <img src="play/all-games.png" width="230" alt="Game titles with a separate Options button in each row"> | <img src="play/solved.png" width="230" alt="Pip beside the solved SLEEP puzzle and New round below"> |
+| Tap the gamepad to the left of **Tour**. | Tap **Options** beside your game, type a number under **Campaign**, then tap **Start level**. | Tap **New round** for a fresh word. **Share score** opens Android’s sharing menu. |
+
+Pip, the fox with the pen-nib tail, carries Letterly’s L tile. Pip matches your theme, waves in Quick play, tilts their head after a lost round and celebrates a solved puzzle. Choose **Settings → Appearance → Reduce motion** to keep Pip still.
+
+<img src="play/pip-themes.png" width="480" alt="Pip in six palettes, with a black L on light tiles and a white L on darker tiles">
+
+</details>
 
 **Daily** gives people using the same puzzle version the same round on the same local date. **Endless** gives a fresh draw at your chosen difficulty. **Campaign** lets you revisit levels 1 to 100,000. The same number starts the same puzzle. Different levels can draw the same word.
 
@@ -29,7 +45,7 @@ Tap the **gamepad** beside Tour. Your current pattern and search results stay in
 <td width="50%"><img src="play/synonym.png" width="245" alt="Synonym challenge with the word abundant in a sentence about rainfall"></td>
 </tr>
 <tr>
-<td>In <strong>Guess the word</strong>, choose <strong>Five letters · 6 tries</strong>. Type a word on the game keyboard, then tap <strong>Check</strong>. Hold <strong>Delete</strong> to clear the row. For larger keys, open <strong>How to play</strong>.</td>
+<td>In <strong>Guess the word</strong>, the quick round gives you six tries. Type a word on the game keyboard, then tap <strong>Check</strong>. Hold <strong>Delete</strong> to clear the row. For larger keys, open <strong>How to play</strong>.</td>
 <td>In <strong>Synonym challenge</strong>, read the sentence before choosing. Fresh water was <em>plentiful</em> after the rains. Tap the matching word to check your answer.</td>
 </tr>
 </table>
